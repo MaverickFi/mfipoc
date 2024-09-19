@@ -2,9 +2,8 @@ from mesa import Agent, Model
 from mesa.time import RandomActivation
 from mesa.space import MultiGrid
 from bank_agent import Bank
-# from mesa.datacollection import DataCollector
 
-class Saver(Agent):
+class Depositor(Agent):
     def __init__(self, unique_id, model):
         super().__init__(unique_id, model)
         self.balance = 100
@@ -12,12 +11,13 @@ class Saver(Agent):
         self.exit_prob = self.random.uniform(0.01, 0.05)  # Probability of exiting the system
         self.bank = None
         self.owns_account = False
-        self.saver_exit = False
+        self.depositor_exit = False
     
     def step(self):
         if not self.owns_account:
             self.find_bank()
         
+        self.decide_period_actions()
         self.withdraw_or_deposit()
     
     def find_bank(self):
@@ -28,13 +28,13 @@ class Saver(Agent):
             self.owns_account = True
             bank.deposits += self.balance
             bank.reserves += self.balance
-            print(f"Saver {self.unique_id} opened an account with Bank {bank.unique_id}.")
+            print(f"Depositor {self.unique_id} opened an account with Bank {bank.unique_id}.")
     
     def withdraw_or_deposit(self):
         if self.owns_account and self.bank and self.random.random() < self.withdraw_prob:
             # Withdraw funds
             if self.random.random() < self.exit_prob:
-                # Saver exits the system
+                # Depositor exits the system
                 self.exit_system()
             else:
                 # Transfer to another bank
@@ -48,10 +48,10 @@ class Saver(Agent):
         self.find_bank()
 
     def exit_system(self):
-        print(f"Saver {self.unique_id} exited the system.")
+        print(f"Depositor {self.unique_id} exited the system.")
         if self.bank:
             self.bank.deposits -= self.balance
             self.bank.reserves -= self.balance
-        self.saver_exit = True
+        self.depositor_exit = True
         self.owns_account = False
         self.bank = None
