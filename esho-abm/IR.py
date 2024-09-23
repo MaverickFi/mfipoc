@@ -10,4 +10,4 @@ class InterestRateMechanism:
     
     def update_interest_rate(self):
         # This should be a function that updates the interest rate based on the state of the model
-        return random.uniform(0.01, 0.2)
+        return random.uniform(0.01, 0.2) 
