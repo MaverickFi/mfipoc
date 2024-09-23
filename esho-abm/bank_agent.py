@@ -3,6 +3,9 @@ from mesa.time import RandomActivation
 from mesa.space import MultiGrid
 from mesa.datacollection import DataCollector
 
+
+
+
 class Bank(Agent):
     def __init__(self, unique_id, model):
         super().__init__(unique_id, model)
@@ -16,6 +19,13 @@ class Bank(Agent):
         self.loan_book = []
         self.solvent = True
         self.bankrupted = False
+        self.interest_rate = self.model.interest_rate_mechanism.interest_rate   
+        # self.interest_rate = self.setup_interest_rate() # This should be a vector of 52 numbers. 
+        self.period_number = 0
+    
+    # def setup_interest_rate(self):
+    #     # This should be a vector of 52 numbers
+    #     return 0.05
     
     def step(self):
         if self.solvent:

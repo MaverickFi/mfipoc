@@ -13,12 +13,9 @@ class Depositor(Agent):
         self.owns_account = False
         self.depositor_exit = False
     
-    def step(self):
-        if not self.owns_account:
-            self.find_bank()
-        
-        self.decide_period_actions()
-        self.withdraw_or_deposit()
+    def decide_period_actions(self):
+        if self.random.random() < self.withdraw_prob:
+            self.withdraw_or_deposit()
     
     def find_bank(self):
         available_banks = [bank for bank in self.model.schedule.agents if isinstance(bank, Bank) and bank.solvent]
@@ -55,3 +52,10 @@ class Depositor(Agent):
         self.depositor_exit = True
         self.owns_account = False
         self.bank = None
+
+    def step(self):
+        if not self.owns_account:
+            self.find_bank()
+        
+        self.decide_period_actions()
+        self.withdraw_or_deposit()

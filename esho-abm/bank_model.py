@@ -5,13 +5,17 @@ from mesa.model import Model
 from bank_agent import Bank
 from depositor_agent import Depositor
 from loan_agent import Loan
+from IR import InterestRateMechanism
+
+
 
 class BankModel(Model):
-    def __init__(self, N_banks, N_depositors, N_loans):
+    def __init__(self, N_banks, N_depositors, N_loans, interest_rate_mechanism):
         super().__init__()  
         self.num_banks = N_banks
         self.num_depositors = N_depositors
         self.num_loans = N_loans
+        self.interest_rate_mechanism = InterestRateMechanism()
         self.schedule = RandomActivation(self)
         self.grid = MultiGrid(10, 10, True)
         
