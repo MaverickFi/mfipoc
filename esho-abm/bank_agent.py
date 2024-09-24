@@ -1,10 +1,7 @@
-from mesa import Agent, Model
-from mesa.time import RandomActivation
-from mesa.space import MultiGrid
-from mesa.datacollection import DataCollector
-
-
-
+from collections import OrderedDict
+import numpy as np
+from random import choice, shuffle, choices
+from mesa import Agent
 
 class Bank(Agent):
     def __init__(self, unique_id, model):

@@ -1,23 +1,249 @@
+import logging
 from bank_model import BankModel
 from IR import InterestRateMechanism
 import plotly.express as px
+import toml
+from tqdm import tqdm
+from datetime import datetime
+import pandas as pd
+import sys
 
 
-# To run the model.
-inputs = {
-    "N_banks": 10,
-    "N_depositors": 50,
-    "N_loans": 20,
-    "interest_rate_mechanism": InterestRateMechanism()
-}
+"""
+This is the main module for the MaverickFi ABM.
+It is used to run the model and collect the data output.
+
+The model is run using the run() function, while the data is exported using the export_data() function.
+The data is exported in either csv or xlsx format, depending on the output_format parameter in the model_config file.
+
+Logging is also used to record the model run in a log file. 
+The logger is set to INFO level, and the log file is named mfi_model.log.
+"""
 
 
-model = BankModel(**inputs)
-for i in range(52):
-    model.step()
+# Set up root logger object
+logger = logging.getLogger(__name__)
 
-# To visualize the results.
-model.datacollector.get_model_vars_dataframe().plot(figsize=(10, 6))
-# plot with plotly
-fig = px.line(model.datacollector.get_model_vars_dataframe(), y=['num_banks', 'num_firms', 'num_households'], x=model.datacollector.get_model_vars_dataframe().index)
-fig.show()
+# Set today's date as string
+date_str = str(datetime.today())
+
+def run_with_progress(num_steps):
+    """
+    Runs the model with a progress bar.
+
+    Args:
+        num_steps (int): The number of steps to run the model.
+
+    Returns:
+        model_run: The model object.
+    """
+    if config['logging']['active'] == True:
+        logging.basicConfig(
+            level=config['logging']['level'],
+            format='%(asctime)s %(levelname)s %(message)s',
+            datefmt='%Y-%m-%d %I:%M:%S%p',
+            # filename=cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(config['model']['number_of_banks']) + '_model.log',
+            filename= config['logging']['directory'] + 'datalog_' + date_str[0:10] + '_' + str(config['model']['number_of_banks']) + '.log',
+        )
+        stdout_handler = logging.StreamHandler(sys.stdout)
+        stdout_handler.setLevel(logging.INFO)
+        logging.info('Log Started')
+    else:
+        # no logging 
+        pass
+
+    model_run = BankModel(config, InterestRateMechanism())
+    
+
+    with tqdm(total=num_steps, desc="Running Model") as progress_bar:
+        for _ in range(config['model']['simulation_runtime']):
+            model_run.step()
+            progress_bar.update(1)
+            logger.info(f"Completed step {_+1}")
+        logger.info("Simulation completed")
+
+    logging.info('Model run finished.')
+    return model_run
+
+if __name__ == "__main__":
+    # instantiate with toml 
+    config = toml.load("config.toml")
+
+    logger.info("Starting the BankModel simulation")
+    model = BankModel(config, InterestRateMechanism())
+    run_with_progress(config['model']['simulation_runtime'])
+    
+
+
+
+    
+
+
+
+    # # To visualize the results.
+    # model.datacollector.get_model_vars_dataframe().plot(figsize=(10, 6))
+    # # plot with plotly
+    # fig = px.line(model.datacollector.get_model_vars_dataframe(), y=['num_banks', 'num_firms', 'num_households'], x=model.datacollector.get_model_vars_dataframe().index)
+    # fig.show()
+
+# ////////
+
+# imports 
+
+
+
+
+
+
+
+# def export_ev_data(model, format) -> None:
+#     run_stats = model.datacollector.get_model_vars_dataframe()
+#     run_stats = run_stats.explode(list('abcdefghijk'))
+#     if format == 'csv':
+#         run_stats.to_csv(cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(cfg.no_evs) + '_EV_agent_model_output.csv')
+#         print('Model data exported to csv')
+#         logging.info('Model data exported to csv')
+#     elif format == 'xlsx' or 'xls':
+#         run_stats.to_excel(cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(cfg.no_evs) + '_EV_agent_model_output.xlsx', index=False)
+#         print('Model data exported to xlsx')
+#         logging.info('Model data exported to xlsx')
+
+# def export_cs_data(model, format) -> None:
+#     cs_data = model.cs_datacollector.get_model_vars_dataframe()
+#     # cs_data = cs_data.explode(list('hij'))
+#     if format == 'csv':
+#         cs_data.to_csv(cfg.DATA_PATH + 'cs_data_' + date_str[0:10] + '_' + str(model.no_css) + '_CS_agent_model_output.csv')
+#         print('CS data exported to csv')
+#         logging.info('CS data exported to csv')
+#     elif format == 'xlsx' or 'xls':
+#         cs_data.to_excel(cfg.DATA_PATH + 'cs_data_' + date_str[0:10] + '_' + str(model.no_css) + '_CS_agent_model_output.xlsx', index=False)
+#         print('CS data exported to xlsx')
+#         logging.info('CS data exported to xlsx')
+
+# def export_ev_params(model) -> None:
+#     """Export EV agent parameters to csv."""
+#     rows = []
+#     if cfg.ev_variants == 'single':
+#         # Iterate through each EV instance and store its parameters as a row
+#         for ev in model.evs:
+#             row = {
+#                 'ev': ev.unique_id,
+#                 'inc_margin': ev.inc_margin,
+#                 'dec_margin': ev.dec_margin,
+#                 'inc_queue': ev.inc_margin_queue,
+#                 'max_battery': ev.max_battery,
+#                 'orig_pref_price': ev.orig_pref_price,
+#                 'current_pref_price': ev.current_pref_price,
+#                 'ev_consumption_rate': ev.ev_consumption_rate,
+#                 '_speed': ev._speed,
+#                 'start_time': ev.start_time,
+#                 '_soc_usage_thresh': ev._soc_usage_thresh,
+#                 'range_anxiety': ev.range_anxiety,
+#                 'cust_sat': ev.customer_satisfaction,
+#                 'to_book': ev.to_book,
+#                 'dead_counter': ev.dead_counter,
+#                 'charge_counter': ev.charge_counter,
+#                 'deadinterventionenergy':ev.dead_intervention_energy,
+#                 'chargeinterventionenergy':ev.charge_intervention_energy,
+#                 'provider_preference':ev.provider_pref,
+#             }
+#             if cfg.overnight_charging == True:
+#                 row['to_home_charge'] = ev.home_charge_flag
+#             rows.append(row)
+        
+#             # Create a DataFrame from the list of rows
+#             df = pd.DataFrame(rows, columns=['ev', 'inc_margin', 'dec_margin', 'inc_queue', 'max_battery', 'orig_pref_price', 'current_pref_price', 'ev_consumption_rate',
+#                                             '_speed', 'start_time', '_soc_usage_thresh', 'range_anxiety', 'cust_sat', 'to_book', 'dead_counter', 'charge_counter', 
+#                                             'deadinterventionenergy', 'chargeinterventionenergy', 'provider_preference', 'to_home_charge'])
+#             # df = pd.DataFrame(rows, columns=['ev', 'inc_margin', 'dec_margin', 'inc_queue', 'max_battery', 'pref_price', 'ev_consumption_rate', '_speed', 'start_time', '_soc_usage_thresh', 'range_anxiety'])
+    
+    
+#     else:
+#         # Iterate through each EV instance and store its parameters as a row
+#         logging.info(f"Multiple EV variants used in model run")
+#         for ev in model.evs:
+#             row = {
+#                 'ev': ev.unique_id,
+#                 'name': ev._name,
+#                 'inc_margin': ev.inc_margin,
+#                 'dec_margin': ev.dec_margin,
+#                 'inc_queue': ev.inc_margin_queue,
+#                 'max_battery': ev.max_battery,
+#                 'pref_price': ev.pref_price,
+#                 'ev_consumption_rate': ev.ev_consumption_rate,
+#                 '_speed': ev._speed,
+#                 'start_time': ev.start_time,
+#                 '_soc_usage_thresh': ev._soc_usage_thresh,
+#                 'range_anxiety': ev.range_anxiety,
+#                 'cust_sat': ev.customer_satisfaction,
+#                 'to_book': ev.to_book,
+#                 'dead_counter': ev.dead_counter,
+#                 'charge_counter': ev.charge_counter,
+#                 'deadinterventionenergy':ev.dead_intervention_energy,
+#                 'chargeinterventionenergy':ev.charge_intervention_energy,
+#                 'provider_preference':ev.provider_pref,
+#                 'to_home_charge': ev.home_charge_flag,
+#             }
+#             rows.append(row)
+        
+#         # Create a DataFrame from the list of rows
+#             df = pd.DataFrame(rows, columns=['ev', 'name', 'inc_margin', 'dec_margin', 'inc_queue', 'max_battery', 'pref_price', 'ev_consumption_rate', 
+#                                              '_speed', 'start_time', '_soc_usage_thresh', 'range_anxiety', 'cust_sat', 'to_book', 'dead_counter', 'charge_counter', 
+#                                              'deadinterventionenergy', 'chargeinterventionenergy'  'provider_preference', 'to_home_charge'])
+
+#     # Save the DataFrame to a CSV file
+#     df.to_csv(cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(cfg.no_evs) + 'ev_params.csv', index=False)
+
+# def export_location_data(model, format) -> None:
+#     run_stats = model.loc_datacollector.get_model_vars_dataframe()
+#     # run_stats = run_stats.explode(list('abcdefghi'))
+#     if format == 'csv':
+#         run_stats.to_csv(cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(cfg.no_evs) + '_Loc_agent_model_output.csv')
+#         print('Model location data exported to csv')
+#         logging.info('Model data exported to csv')
+#     elif format == 'xlsx' or 'xls':
+#         run_stats.to_excel(cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(cfg.no_evs) + '_Loc_agent_model_output.xlsx', index=False)
+#         print('Model location data exported to xlsx')
+#         logging.info('Model data exported to xlsx')
+
+# def export_route_data(model, format) -> None:
+#     run_stats = model.route_datacollector.get_model_vars_dataframe()
+#     if format == 'csv':
+#         run_stats.to_csv(cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(cfg.no_evs) + '_route_data.csv')
+#         print('Model route data exported to csv')
+#         logging.info('Model data exported to csv')
+#     elif format == 'xlsx' or 'xls':
+#         run_stats.to_excel(cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(cfg.no_evs) + '_route_data.xlsx', index=False)
+#         print('Model route data exported to xlsx')
+#         logging.info('Model data exported to xlsx')
+
+# if __name__ == '__main__':
+#     # model_run = run()
+#     num_steps = cfg.ticks  # Number of steps from your configuration
+#     model_run = run_with_progress(num_steps)
+#     logging.info('Model run finished.')
+#     logging.info(f"Data export initiated.")
+
+#     # Export EV model data to csv
+#     if cfg.export_data == True:
+#         export_ev_data(model_run, format=cfg.ev_data_output_format)
+#         logging.info('EV params data exported.')
+#     # export cs records to csv
+#     if cfg.export_cs_data == True:
+#         export_cs_data(model_run, format=cfg.cs_data_output_format)
+#         logging.info('CS data exported.')
+#     # Export EV model parameters to csv
+#     if cfg.export_ev_params == True:
+#         export_ev_params(model_run)
+#         logging.info('EV parameters exported.')
+#     # Export location model parameters to csv
+#     if cfg.export_location_data == True:
+#         export_location_data(model_run, format=cfg.location_data_output_format)
+#         logging.info('Location data exported.')
+
+#     # Export route data to csv
+#     if cfg.export_route_data == True:
+#         export_route_data(model_run, format=cfg.route_data_output_format)
+#         logging.info('Route data exported.')
+
+#     logging.info("\nEnd of data export.")

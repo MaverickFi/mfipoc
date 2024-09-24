@@ -6,26 +6,38 @@ from bank_agent import Bank
 from depositor_agent import Depositor
 from loan_agent import Loan
 from IR import InterestRateMechanism
+from mesa.datacollection import DataCollector
+import logging
+from datetime import datetime
 
+logger = logging.getLogger(__name__)
+
+date_str = str(datetime.today())
 
 
 class BankModel(Model):
-    def __init__(self, N_banks, N_depositors, N_loans, interest_rate_mechanism):
+    # def __init__(self, N_banks, N_depositors, N_loans, interest_rate_mechanism):
+    def __init__(self, config, interest_rate_mechanism):
         super().__init__()  
-        self.num_banks = N_banks
-        self.num_depositors = N_depositors
-        self.num_loans = N_loans
+        self.num_banks = config['model']['number_of_banks']
+        self.num_depositors = config['model']['number_of_depositors']
+        self.num_loans = config['model']['number_of_loans']
         self.interest_rate_mechanism = InterestRateMechanism()
         self.schedule = RandomActivation(self)
-        self.grid = MultiGrid(10, 10, True)
+        # self.grid = MultiGrid(10, 10, True)
+        self.datacollector = DataCollector(
+            model_reporters={"Total Deposits": "get_total_deposits", 
+                             "Total Reserves": "get_total_reserves", 
+                             "Total Loans": "get_total_loans"}
+        )   
         
         # Create banks
         for i in range(self.num_banks):
             bank = Bank(i, self)
             self.schedule.add(bank)
-            self.grid.place_agent(bank, (self.random.randrange(10), self.random.randrange(10)))
+            # self.grid.place_agent(bank, (self.random.randrange(10), self.random.randrange(10)))
+            logger.info(f"Bank {bank.unique_id} created at {bank.pos}")
 
-        # Create savers
         for i in range(self.num_depositors):
             depositor = Depositor(i + self.num_banks, self)
             self.schedule.add(depositor)
@@ -64,4 +76,14 @@ class BankModel(Model):
         total_loans = 0
         for loan in self.loans:
             total_loans += loan.amount
+
+    def export_data(self, format:str):
+        if format == "csv":
+            df = self.datacollector.get_model_vars_dataframe()
+            df.to_csv("bank_model_data.csv")
+        elif format == "json":
+            df = self.datacollector.get_model_vars_dataframe()
+            df.to_json("bank_model_data.json")
+        else:
+            raise ValueError("Invalid format. Please specify 'csv' or 'json'.")
             
