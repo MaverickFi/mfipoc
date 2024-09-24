@@ -1,0 +1,22 @@
+[model]
+name = "Depositor-Loan-Bank Model"
+simulation_runtime = 100
+number_of_banks = 1
+number_of_depositors = 50
+number_of_loans = 20
+
+[agent]
+reproduction_rate = 0.1
+mortality_rate = 0.05
+
+
+[optional]
+export_data = true
+export_data_format = "csv"
+
+[logging]
+active = true
+level = "INFO"
+filename = "model.log"
+directory = "logs/"
+
