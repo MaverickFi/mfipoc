@@ -42,7 +42,6 @@ def run_with_progress(num_steps):
             level=config['logging']['level'],
             format='%(asctime)s %(levelname)s %(message)s',
             datefmt='%Y-%m-%d %I:%M:%S%p',
-            # filename=cfg.DATA_PATH + 'data_' + date_str[0:10] + '_' + str(config['model']['number_of_banks']) + '_model.log',
             filename= config['logging']['directory'] + 'datalog_' + date_str[0:10] + '_' + str(config['model']['number_of_banks']) + '.log',
         )
         stdout_handler = logging.StreamHandler(sys.stdout)
@@ -72,6 +71,8 @@ if __name__ == "__main__":
     logger.info("Starting the BankModel simulation")
     model = BankModel(config, InterestRateMechanism())
     run_with_progress(config['model']['simulation_runtime'])
+
+    model.export_data(format="csv")
     
 
 
