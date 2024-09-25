@@ -1,14 +1,21 @@
 [model]
 name = "Depositor-Loan-Bank Model"
+seed = 47
 simulation_runtime = 100
 number_of_banks = 1
 number_of_depositors = 50
 number_of_loans = 20
 
-[agent]
-reproduction_rate = 0.1
-mortality_rate = 0.05
 
+[loan_agent]
+loan_amount_min = 50
+loan_amount_max = 200
+
+[bank_agent]
+initial_reserves = 1000
+
+[depositor_agent]
+initial_deposit = 100
 
 [optional]
 export_data = true

@@ -1,1 +1,1 @@
-mfipoc - Proof of Concept MaverickFi ALCO Support Tool
+mfipoc - Proof of Concept MaverickFi Deposit-X Model.
