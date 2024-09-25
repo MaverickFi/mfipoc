@@ -93,3 +93,11 @@ class Bank(Agent):
         self.loans = 0
         self.equity = 0
         self.reserves = 0
+
+    def get_safety_score(self):
+        # Calculate safety score based on reserves, deposits, and loans
+        total_assets = self.reserves + self.loans
+        risk_weighted_assets = self.loans * 0.5  # Assume some risk weighting for simplicity
+        capital_ratio = self.equity / risk_weighted_assets if risk_weighted_assets > 0 else 0
+        return capital_ratio
+    

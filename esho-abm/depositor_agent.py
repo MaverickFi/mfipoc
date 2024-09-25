@@ -1,11 +1,11 @@
 from mesa import Agent
 from bank_agent import Bank
 from enum import Enum
-
-class DepositorType(Enum):
-    RISK_AVERSE = 1
-    RISK_NEUTRAL = 2
-    RISK_LOVING = 3
+import logging
+# class DepositorType(Enum):
+#     RISK_AVERSE = 1
+#     RISK_NEUTRAL = 2
+#     RISK_LOVING = 3
 
 class BDI:
     def __init__(self):
@@ -23,6 +23,7 @@ class BDI:
             'withdraw_amount': 0,  # Amount the agent intends to withdraw
             'deposit_amount': 0,  # Amount the agent intends to deposit
         }
+        logger.info(f"BDI initialized with beliefs: {self.beliefs}, desires: {self.desires}, intentions: {self.intentions}")
 
     def update_beliefs(self, new_beliefs: dict):
         for key, value in new_beliefs.items():
@@ -55,15 +56,15 @@ class BDI:
         return self.intentions
 
 class Depositor(Agent):
-    def __init__(self, unique_id: int, model, risk_aversion: float):
+    def __init__(self, unique_id: int, model): #, risk_aversion: float
         super().__init__(unique_id, model)
         self.balance = 100
         self.bank = None
         self.owns_account = False
         self.depositor_exit = False
-        self.bdi = BDI(model)
-        self.risk_aversion = risk_aversion
-        self.bdi.update_desires(risk_aversion)
+        self.bdi = BDI()
+        # self.risk_aversion = risk_aversion
+        # self.bdi.update_desires(risk_aversion)
 
     def decide_period_actions(self):
         # Update beliefs based on current market conditions
