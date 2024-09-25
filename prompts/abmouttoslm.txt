@@ -1,0 +1,12 @@
+There are two files attached. These two files form your knowledge base.
+
+The attached file 'data.csv' contains the data from the depositor-loan-bank model.
+
+The model is a simulation of a banking system where depositors can deposit and withdraw funds, and banks can lend and collect loans.
+
+The data is structured as follows:
+
+- 'step': The time step of the simulation.
+- 'depositor_id': The unique identifier of the depositor.
+- 'bank_id': The unique identifier of the bank.
+-
