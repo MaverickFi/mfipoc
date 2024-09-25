@@ -1,0 +1,16 @@
+Final Form
+
+SaverAgent with BDI
+
+Saver agents now make decisions using BDI/SLM module respond to 
+
+Map Belief-Desire-Intention Model to Prompt framework
+
+Ref ABBA: Author implementation: https://github.com/jchanlauimf/ABBA/tree/master
+
+Reference: Craft Prompt framework.
+
+XAI: Use Chain of thought to show
+a. In Saver agents - why agents made specific decisions.
+b. In Discuss module - how the exogeneous shock led to the simulation outcomes,
+
