@@ -2,12 +2,18 @@ from collections import OrderedDict
 import numpy as np
 from random import choice, shuffle, choices
 from mesa import Agent
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 
 class Bank(Agent):
     def __init__(self, unique_id, model):
         super().__init__(unique_id, model)
         self.equity = 100
         self.deposits = 0
+        self.depositors = []
         self.loans = 0
         self.reserves = 0
         self.defaulted_loans = 0
@@ -16,19 +22,22 @@ class Bank(Agent):
         self.loan_book = []
         self.solvent = True
         self.bankrupted = False
-        self.interest_rate = self.model.interest_rate_mechanism.interest_rate   
-        # self.interest_rate = self.setup_interest_rate() # This should be a vector of 52 numbers. 
+        # self.interest_rate = self.model.interest_rate_mechanism.interest_rate  
+        # self.interest_rate = None
+        self.interest_rate_horizon = self.setup_interest_rate() # This should be a vector of 52 numbers. 
         self.period_number = 0
     
-    # def setup_interest_rate(self):
-    #     # This should be a vector of 52 numbers
-    #     return 0.05
+    def setup_interest_rate(self):
+        # This should be a vector of 52 numbers
+        config = self.model.config
+        interest_rate_dynamic_10 = config['exogenous']['interest_rate_dynamic_10']
+        return interest_rate_dynamic_10
     
     def step(self):
         if self.solvent:
             self.evaluate_solvency()
             self.evaluate_liquidity()
-            self.make_loans()
+            # self.make_loans() # TODO:loans not done,
             self.pay_dividends()
         else:
             self.handle_bankruptcy()
@@ -41,7 +50,7 @@ class Bank(Agent):
     
     def raise_reserves(self):
         # Borrow from other banks or sell assets to raise liquidity
-        print(f"Bank {self.unique_id} is raising reserves.")
+        logger.info(f"Bank {self.unique_id} is raising reserves.")
         if self.reserves < 0:
             self.bankrupted = True
 
@@ -52,19 +61,21 @@ class Bank(Agent):
         
         if capital_ratio < self.capital_ratio:
             self.solvent = False
-            print(f"Bank {self.unique_id} is insolvent with capital ratio {capital_ratio}.")
-    
-    def make_loans(self):
-        # Decide to approve loans based on liquidity and capital
-        available_loans = [loan for loan in self.model.loans if not loan.approved]
-        if available_loans:
-            for loan in available_loans:
-                if self.approve_loan(loan):
-                    self.loan_book.append(loan)
-                    loan.approved = True
-                    self.loans += loan.amount
-                    self.reserves -= loan.amount  # Loaning reduces reserves
-                    print(f"Bank {self.unique_id} approved loan of {loan.amount}.")
+            logging.info(f"Bank {self.unique_id} is insolvent with capital ratio {capital_ratio}.")
+
+    # not done 
+    # def make_loans(self):
+    #     if self.model.loans:
+    #     # Decide to approve loans based on liquidity and capital
+    #         available_loans = [loan for loan in self.loans if not loan.approved]
+    #         if available_loans:
+    #             for loan in available_loans:
+    #                 if self.approve_loan(loan):
+    #                 self.loan_book.append(loan)
+    #                 loan.approved = True
+    #                 self.loans += loan.amount
+    #                 self.reserves -= loan.amount  # Loaning reduces reserves
+    #                 logger.info(f"Bank {self.unique_id} approved loan of {loan.amount}.")
 
     def approve_loan(self, loan):
         # Simple condition to approve a loan
@@ -77,17 +88,17 @@ class Bank(Agent):
         if self.equity > 150:
             dividend = self.equity - 150
             self.equity -= dividend
-            print(f"Bank {self.unique_id} paid dividend of {dividend}.")
+            logger.info(f"Bank {self.unique_id} paid dividend of {dividend}.")
     
     def handle_bankruptcy(self):
         if self.bankrupted:
-            print(f"Bank {self.unique_id} has gone bankrupt!")
+            logger.info(f"Bank {self.unique_id} has gone bankrupt!")
             # Liquidate the bank and recover deposits or default loans
             self.liquidate()
 
     def liquidate(self):
         # Handle liquidation logic
-        print(f"Bank {self.unique_id} is liquidating its assets.")
+        logger.info(f"Bank {self.unique_id} is liquidating its assets.")
         self.loan_book.clear()
         self.deposits = 0
         self.loans = 0
@@ -101,3 +112,20 @@ class Bank(Agent):
         capital_ratio = self.equity / risk_weighted_assets if risk_weighted_assets > 0 else 0
         return capital_ratio
     
+    def calculate_total_assets(self):
+        self.total_assets = self.bank_reserves + self.bank_loans
+
+    def calculate_leverage_ratio(self):
+        self.leverage_ratio = self.equity / self.total_assets if self.total_assets !=0 else 0
+
+    def calculate_capital_ratio(self):
+        self.capital_ratio = self.equity / self.rwassets if self.rwassets !=0 else 0
+
+    def calculate_reserve_ratio(self):
+        self.reserves_ratio = self.bank_reserves / self.bank_deposits if self.bank_deposits !=0 else 0
+
+    def calculate_reserve(self):
+        self.bank_reserves = self.bank_reserves + self.net_deposit_flow
+
+    def calculate_bank_deposits(self):
+        self.bank_deposits = self.bank_deposits + self.net_deposit_flow

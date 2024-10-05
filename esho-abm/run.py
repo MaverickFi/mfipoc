@@ -9,6 +9,8 @@ import pandas as pd
 import sys
 
 
+
+
 """
 This is the main module for the MaverickFi ABM.
 It is used to run the model and collect the data output.
@@ -37,42 +39,43 @@ def run_with_progress(num_steps):
     Returns:
         model_run: The model object.
     """
-    if config['logging']['active'] == True:
-        logging.basicConfig(
-            level=config['logging']['level'],
-            format='%(asctime)s %(levelname)s %(message)s',
-            datefmt='%Y-%m-%d %I:%M:%S%p',
-            filename= config['logging']['directory'] + 'datalog_' + date_str[0:10] + '_' + str(config['model']['number_of_banks']) + '.log',
-        )
-        stdout_handler = logging.StreamHandler(sys.stdout)
-        stdout_handler.setLevel(logging.INFO)
-        logging.info('Log Started')
-    else:
-        # no logging 
-        pass
+
+    # Logging configuration
+    if config['logging']['active']:
+        log_filename = f"{config['logging']['directory']}datalog_{date_str[:10]}_{config['model']['number_of_banks']}.log"
+        logging.basicConfig(level=logging.INFO,
+                            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+                            filename=log_filename)
+        logger = logging.getLogger(__name__)
+
+        # Add console handler for INFO level logs
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setLevel(logging.INFO)
+        console_handler.setFormatter(logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s'))
+        logger.addHandler(console_handler)
+
+        logger.info('Logging started')
 
     model_run = BankModel(config, InterestRateMechanism())
-    
 
     with tqdm(total=num_steps, desc="Running Model") as progress_bar:
         for _ in range(config['model']['simulation_runtime']):
             model_run.step()
             progress_bar.update(1)
-            logger.info(f"Completed step {_+1}")
+            # logger.info(f"Completed step {_+1}")
         logger.info("Simulation completed")
 
     logging.info('Model run finished.')
     return model_run
 
 if __name__ == "__main__":
-    # instantiate with toml 
+    # instantiate with config.toml 
     config = toml.load("config.toml")
-
     logger.info("Starting the BankModel simulation")
     model = BankModel(config, InterestRateMechanism())
-    run_with_progress(config['model']['simulation_runtime'])
+    run_with_progress(num_steps=config['model']['simulation_runtime'])
 
-    model.export_data(format="csv")
+    
     
 
 

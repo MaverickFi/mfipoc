@@ -9,49 +9,79 @@ from IR import InterestRateMechanism
 from mesa.datacollection import DataCollector
 import logging
 from datetime import datetime
-import toml
+import utils.modelquery as mq
 
 logger = logging.getLogger(__name__)
 
 date_str = str(datetime.today())
 
 class BankModel(Model):
-    # def __init__(self, N_banks, N_depositors, N_loans, interest_rate_mechanism):
     def __init__(self, config, interest_rate_mechanism):
         super().__init__()  
-        self.num_banks = config['model']['number_of_banks']
-        self.num_depositors = config['model']['number_of_depositors']
-        self.num_loans = config['model']['number_of_loans']
+        self.config = config
+        self.num_banks = self.config['model']['number_of_banks']
+        self.num_depositors = self.config['model']['number_of_depositors']
+        self.num_loans = self.config['model']['number_of_loans']
         self.interest_rate_mechanism = InterestRateMechanism()
         self.schedule = RandomActivation(self)
-        # self.grid = MultiGrid(10, 10, True)
-        self.datacollector = DataCollector(
-            model_reporters={"Total Deposits": "get_total_deposits", 
-                             "Total Reserves": "get_total_reserves", 
-                             "Total Loans": "get_total_loans"}
+        self.dc_depositors = DataCollector(
+            model_reporters={"Run Deposits": self.depositor_get_total_deposits, 
+                            }
         )   
+        self.dc_banks = DataCollector(
+            model_reporters={"BankTotal Deposits": self.bank_get_total_deposits, 
+                            }
+        )
         logger.info(f"BankModel initialized with {self.num_banks} banks, {self.num_depositors} depositors, and {self.num_loans} loans")
-        # Create Bank and Depositor agents
-        for i in range(self.num_banks):
-            bank = Bank(i, self)
-            self.schedule.add(bank)
-            logger.info(f"Bank {bank.unique_id} created at {bank.pos}")
+        self.current_period = 0
+        self.num_periods = self.config['model']['simulation_runtime']
 
-        for i in range(self.num_depositors):
-            depositor = Depositor(i + self.num_banks, self)
-            self.schedule.add(depositor)
-            logger.info(f"Depositor {depositor.unique_id} created at {depositor.pos}")
+        if self.num_banks == 1:
+            self.bank = Bank(0, self)
+            self.schedule.add(self.bank)
+            logger.info(f"Bank {self.bank.unique_id} created")
+            # create depositor agents 
+            for i in range(self.num_depositors):
+                depositor = Depositor(i + self.num_banks, self)
+                self.schedule.add(depositor)
+                # assign depositor to bank 
+                depositor.bank = self.bank
+                self.bank.depositors.append(depositor)
+                logger.info(f"Depositor {depositor.unique_id} created in bank {self.bank.unique_id}")
+            
+            # # create loans
+            # for i in range(self.num_loans):
+            #     loan = Loan(i + self.num_banks + self.num_depositors, self, amount=self.random.randint(config['loan_agent']['loan_amount_min'], config['loan_agent']['loan_amount_max']))
+            #     self.schedule.add(loan)
+            #     self.bank.loans.append(loan)
+            #     logger.info(f"Loan {loan.unique_id} created in bank {self.bank.unique_id}")
+        else:
+            for i in range(self.num_banks):
+                bank = Bank(i, self)
+                self.schedule.add(bank)
+                logger.info(f"Bank {bank.unique_id} created")
 
-        # Create loans
-        self.loans = []
-        for i in range(self.num_loans):
-            loan = Loan(i + self.num_banks + self.num_depositors, self, amount=self.random.randint(config['loan_agent']['loan_amount_min'], config['loan_agent']['loan_amount_max']))
-            self.schedule.add(loan)
-            self.loans.append(loan)
-            logger.info(f"Loan {loan.unique_id} created at {loan.pos}")
+        # # Create loans
+        # self.loans = []
+        # for i in range(self.num_loans):
+        #     loan = Loan(i + self.num_banks + self.num_depositors, self, amount=self.random.randint(config['loan_agent']['loan_amount_min'], config['loan_agent']['loan_amount_max']))
+        #     self.schedule.add(loan)
+        #     self.loans.append(loan)
+        #     logger.info(f"Loan {loan.unique_id} created at {loan.pos}")
 
     def step(self):
+        logger.info(f"\nCurrent period (tick): {self.current_period}.\n")
         self.schedule.step()
+        self.dc_depositors.collect(self)
+        self.dc_banks.collect(self)
+        self.current_period += 1
+        logger.info(f"Current period: {self.current_period}")
+
+        # End of run 
+        if self.current_period == self.num_periods:
+            logger.info("End of run")
+            self.export_depositor_data(format="csv", directory=self.config['data_output']['export_data_directory'])
+            self.export_bank_data(format="csv", directory=self.config['data_output']['export_data_directory'])
 
     def get_bank_by_id(self, bank_id):
         for agent in self.schedule.agents:
@@ -59,56 +89,79 @@ class BankModel(Model):
                 return agent
         return None
     
-    def get_total_deposits(self) -> int:
+    # def bank_get_total_deposits(self) -> int:
+    #     total_deposits = 0
+    #     for depositor in self.bank.depositors:
+    #         total_deposits += depositor.current_deposit_amount
+        # return total_deposits
+
+    def depositor_get_total_deposits(self):
+        deps_total = [dep.current_deposit_amount for dep in self.bank.depositors]
+        return deps_total
+    
+    def bank_get_total_deposits(self) -> int:
         total_deposits = 0
         for agent in self.schedule.agents:
             if isinstance(agent, Bank):
-                total_deposits += agent.deposits
+                total_deposits += sum(depositor.current_deposit_amount for depositor in agent.depositors)
         return total_deposits
-    
-    def get_total_reserves(self) -> int:
-        total_reserves = 0
-        for agent in self.schedule.agents:
-            if isinstance(agent, Bank):
-                total_reserves += agent.reserves
-        return total_reserves
-    
-    def get_total_loans(self) -> int:
-        total_loans = 0
-        for loan in self.loans:
-            total_loans += loan.amount
-        return total_loans  # Add this line to return the total
 
-    def get_market_stability(self) -> float:
-        total_deposits = self.get_total_deposits()
-        total_reserves = self.get_total_reserves()
-        total_loans = self.get_total_loans()
-        
-        # Add a check to prevent division by zero
-        if total_loans == 0:
-            return 1.0  # Or another appropriate value for maximum stability
-        
-        return total_reserves / total_loans
+    # def depositor_get_total_deposits(self) -> int:
+    #     total_deposits = 0
+    #     for agent in self.schedule.agents:
+    #         if isinstance(agent, Depositor):
+    #             total_deposits += agent.current_deposit_amount
+    #     return total_deposits
 
-    def export_data(self, format:str) -> None:
+
+    def export_depositor_data(self, format:str, directory:str) -> None:
         if format == "csv":
-            df = self.datacollector.get_model_vars_dataframe()
-            # df.to_csv("bank_model_data.csv")
-            # add directory 1 level up
-
-            df.to_csv(f"dx_abm_data_{date_str}.csv")
+            df = self.dc_depositors.get_model_vars_dataframe()
+            df.to_csv(f"{directory}dx_abm_data_{date_str}.csv")
         elif format == "json":
             df = self.datacollector.get_model_vars_dataframe()
-            df.to_json(f"dx_abm_data_{date_str}.json")
+            df.to_json(f"{directory}dx_abm_data_{date_str}.json")
         else:
             raise ValueError("Invalid format. Please specify 'csv' or 'json'.")
             
-    # def export_data_to_csv(self):
-    #     df = self.datacollector.get_model_vars_dataframe()
-    #     df.to_csv("bank_model_data.csv")
-
-    # def export_data_to_json(self):
-    #     df = self.datacollector.get_model_vars_dataframe()
-    #     df.to_json("bank_model_data.json")
+    def export_bank_data(self, format:str, directory:str) -> None:
+        if format == "csv":
+            df = self.dc_banks.get_model_vars_dataframe()
+            df.to_csv(f"{directory}bx_abm_data_{date_str}.csv")
+        elif format == "json":
+            df = self.dc_banks.get_model_vars_dataframe()
+            df.to_json(f"{directory}dx_abm_data_{date_str}.json")
+        else:
+            raise ValueError("Invalid format. Please specify 'csv' or 'json'.")
 
     
+    # def get_total_reserves(self) -> int:
+    #     total_reserves = 0
+    #     for agent in self.schedule.agents:
+    #         if isinstance(agent, Depositor):
+    #             total_reserves += agent.current_deposit_amount
+    #     return total_reserves
+    
+    # def get_total_loans(self) -> int:
+    #     total_loans = 0
+    #     if self.num_banks == 1:
+    #         # Use the loan.outstanding_balance instead of loan.amount?
+    #         # for loan in self.bank.loans:
+    #         #     total_loans += loan.outstanding_balance
+    #         total_loans = self.bank.loans
+    #     else:
+    #         # TODO: Work later to self.bank.loans
+    #         for bank in self.schedule.agents:
+    #             if isinstance(bank, Bank):
+    #                 total_loans += bank.loans
+    #     return total_loans
+
+    # def get_market_stability(self) -> float:
+    #     total_deposits = self.get_total_deposits()
+    #     total_loans = self.get_total_loans()
+        
+    #     # Add a check to prevent division by zero
+    #     if total_loans == 0:
+    #         return 1.0  # Or another appropriate value for maximum stability
+        
+    #     return total_deposits / total_loans

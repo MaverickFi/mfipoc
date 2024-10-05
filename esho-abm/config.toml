@@ -1,11 +1,26 @@
 [model]
 name = "Depositor-Loan-Bank Model"
 seed = 47
-simulation_runtime = 100
+simulation_runtime = 10
 number_of_banks = 1
-number_of_depositors = 50
-number_of_loans = 20
+number_of_depositors = 5
+number_of_loans = 0
 
+[exogenous]
+interest_rate_static = 0.05
+bank_safety_static = 0.95
+interest_rate_dynamic_10 = [
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05
+]
 
 [loan_agent]
 loan_amount_min = 50
@@ -27,3 +42,7 @@ level = "INFO"
 filename = "model.log"
 directory = "logs/"
 
+[data_output]
+export_data = true
+export_data_format = "csv"
+export_data_directory = "output/"
