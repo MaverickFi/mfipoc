@@ -2,9 +2,9 @@
 from mesa.time import RandomActivation
 from mesa.space import MultiGrid
 from mesa.model import Model
-from bank_agent import Bank
-from depositor_agent import Depositor
-from loan_agent import Loan
+from agents.bank_agent import Bank
+from agents.depositor_agent import Depositor
+# from agents.loan_agent import Loan
 from IR import InterestRateMechanism
 from mesa.datacollection import DataCollector
 import logging
