@@ -1,5 +1,5 @@
 from mesa import Agent
-from bank_agent import Bank
+from agents.bank_agent import Bank
 from enum import Enum
 import logging
 
