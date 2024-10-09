@@ -1,6 +1,7 @@
 from mesa import Agent
 from agents.bank_agent import Bank
 from enum import Enum
+import random
 import logging
 
 
@@ -157,7 +158,7 @@ class Depositor(Agent):
 
 
 
-class DepositorType(Enum):
+class DepositorRiskAversionType(Enum):
     RISK_AVERSE = 1
     RISK_NEUTRAL = 2
     RISK_LOVING = 3
@@ -219,3 +220,4 @@ class DepositorType(Enum):
 #     def get_action(self):
 #         self.form_intentions()
 #         return self.intentions
+

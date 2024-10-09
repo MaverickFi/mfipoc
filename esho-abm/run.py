@@ -68,11 +68,54 @@ def run_with_progress(num_steps):
     logging.info('Model run finished.')
     return model_run
 
+
+def run_with_progress(num_steps):
+    """
+    Runs the model with a progress bar.
+
+    Args:
+        num_steps (int): The number of steps to run the model.
+
+    Returns:
+        model_run: The model object.
+    """
+    
+
+    # Logging configuration
+    if config['logging']['active']:
+        log_filename = f"{config['logging']['directory']}datalog_{date_str[:10]}_{config['model']['number_of_banks']}.log"
+        logging.basicConfig(level=logging.INFO,
+                            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+                            filename=log_filename)
+        logger = logging.getLogger(__name__)
+
+        # Add console handler for INFO level logs
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setLevel(logging.INFO)
+        console_handler.setFormatter(logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s'))
+        logger.addHandler(console_handler)
+
+        logger.info('Logging started')
+
+    model_run = BankModel(config) # , InterestRateMechanism()
+
+    with tqdm(total=num_steps, desc="Running Model") as progress_bar:
+        for _ in range(config['model']['simulation_runtime']):
+            model_run.step()
+            progress_bar.update(1)
+            # logger.info(f"Completed step {_+1}")
+        logger.info("Simulation completed")
+
+    logging.info('Model run finished.')
+    return model_run
+
+
+
 if __name__ == "__main__":
     # instantiate with config.toml 
     config = toml.load("config.toml")
     logger.info("Starting the BankModel simulation")
-    model = BankModel(config, InterestRateMechanism())
+    model = BankModel(config)
     run_with_progress(num_steps=config['model']['simulation_runtime'])
 
     

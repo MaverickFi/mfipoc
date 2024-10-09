@@ -4,23 +4,41 @@ from mesa.space import MultiGrid
 from mesa.model import Model
 from agents.bank_agent import Bank
 from agents.depositor_agent import Depositor
+from agents.depositor_csv_agent import DepositorCSV
 # from agents.loan_agent import Loan
 from IR import InterestRateMechanism
 from mesa.datacollection import DataCollector
 import logging
 from datetime import datetime
 import utils.modelquery as mq
+import pandas as pd
+
 
 logger = logging.getLogger(__name__)
 
 date_str = str(datetime.today())
 
+def read_csv_depositor_data(filename:str):
+    """
+    Reads the CSV file at filename and returns a pandas dataframe.
+
+    Returns:
+        df (pandas.DataFrame): A dataframe containing the data from the CSV file.
+    """
+    df = pd.read_csv(filename)
+    return df
+
+depositor_data = read_csv_depositor_data('data/train_sample.csv')
+
 class BankModel(Model):
-    def __init__(self, config, interest_rate_mechanism):
+    def __init__(self, config):
         super().__init__()  
         self.config = config
         self.num_banks = self.config['model']['number_of_banks']
-        self.num_depositors = self.config['model']['number_of_depositors']
+        if config['model']['number_of_depositors'] == 'csv':
+            self.num_depositors = len(depositor_data)
+        else:
+            self.num_depositors = self.config['model']['number_of_depositors']
         self.num_loans = self.config['model']['number_of_loans']
         self.interest_rate_mechanism = InterestRateMechanism()
         self.schedule = RandomActivation(self)
@@ -41,14 +59,28 @@ class BankModel(Model):
             self.schedule.add(self.bank)
             logger.info(f"Bank {self.bank.unique_id} created")
             # create depositor agents 
-            for i in range(self.num_depositors):
-                depositor = Depositor(i + self.num_banks, self)
-                self.schedule.add(depositor)
-                # assign depositor to bank 
-                depositor.bank = self.bank
-                self.bank.depositors.append(depositor)
-                logger.info(f"Depositor {depositor.unique_id} created in bank {self.bank.unique_id}")
-            
+            if self.config['model']['number_of_depositors'] != 'csv':
+                for i in range(self.num_depositors):
+                    depositor = Depositor(i + self.num_banks, self)
+                    self.schedule.add(depositor)
+                    # assign depositor to bank 
+                    depositor.bank = self.bank
+                    self.bank.depositors.append(depositor)
+                    logger.info(f"Depositor {depositor.unique_id} created in bank {self.bank.unique_id}")
+                    
+            elif self.config['model']['number_of_depositors'] == 'csv':
+                for i in range(self.num_depositors):
+                    depositor = DepositorCSV(i + self.num_banks, self, depositor_data.iloc[i])
+                    self.schedule.add(depositor)
+                    # assign depositor to bank 
+                    depositor.bank = self.bank
+                    self.bank.depositors.append(depositor)
+                    logger.info(f"Depositor {depositor.unique_id} created in bank {self.bank.unique_id}")
+
+            else:
+                raise ValueError("Invalid number of depositors. Please specify 'csv' or an integer.")
+
+
             # # create loans
             # for i in range(self.num_loans):
             #     loan = Loan(i + self.num_banks + self.num_depositors, self, amount=self.random.randint(config['loan_agent']['loan_amount_min'], config['loan_agent']['loan_amount_max']))
