@@ -5,6 +5,7 @@ import random
 import logging
 import numpy as np
 
+from utils.constants import *
 
 logger = logging.getLogger(__name__)
 
@@ -58,27 +59,13 @@ class DepositorRiskAversionType(Enum):
     RISK_NEUTRAL = 2
     RISK_LOVING = 3
 
-income_dict = {
-    'admin.': 1938,
-    'blue-collar': 1092,
-    'entrepreneur': 1509,
-    'housemaid': 1022,
-    'management': 2061,
-    'retired': 1662,
-    'self-employed': 1787,
-    'services': 1588,
-    'student': 1080,
-    'technician': 1373,
-    'unemployed': 1063,
-    'unknown': 1475,
-}
 
 
 def infer_financial_literacy(age: int, gender: str, income: float, education: str) -> float:
     # Normalize age factor (younger people might score lower in financial literacy)
     age_factor = (age / 100) if age <= 100 else 1.0
     # Gender factor (based on trends, could be used as a modifier)
-    gender_factor = 1.0 if gender.lower() == 'male' else 0.95  # Adjust as necessary
+    gender_factor = DEPOSITOR_FINANCIAL_LITERACY_MALE_FACTOR if gender.lower() == 'male' else DEPOSITOR_FINANCIAL_LITERACY_FEMALE_FACTOR
     # Normalize income factor (higher income could correlate with higher financial literacy)
     income_factor = np.log1p(income) / 10  # Normalizing income using log function
     # Education factor based on assumed level of financial literacy associated with each level
@@ -90,7 +77,7 @@ def infer_financial_literacy(age: int, gender: str, income: float, education: st
     education_factor = education_map.get(education.lower(), 0.4)  # Default for less than secondary school
     
     # Combine factors with some weightings
-    raw_score = (0.3 * age_factor) + (0.2 * gender_factor) + (0.3 * income_factor) + (0.2 * education_factor)
+    raw_score = (DEPOSITOR_FINANCIAL_LITERACY_AGE_WEIGHT * age_factor) + (DEPOSITOR_FINANCIAL_LITERACY_GENDER_WEIGHT * gender_factor) + (DEPOSITOR_FINANCIAL_LITERACY_INCOME_WEIGHT * income_factor) + (DEPOSITOR_FINANCIAL_LITERACY_EDUCATION_WEIGHT * education_factor)
     
     # Clamp the result in range 0.01 to 0.99
     financial_literacy_score = max(0.01, min(0.99, raw_score))
@@ -119,7 +106,7 @@ def infer_financial_advisory_use(age: int, income: float, education: str) -> flo
     education_factor = education_map.get(education.lower(), 0.3)  # Default for less than high school
     
     # Combine factors with weightings that align with typical financial advisory usage patterns
-    raw_score = (0.4 * age_factor) + (0.3 * income_factor) + (0.3 * education_factor)
+    raw_score = (DEPOSITOR_FINANCIAL_ADVISORY_USE_AGE_WEIGHT * age_factor) + (DEPOSITOR_FINANCIAL_ADVISORY_USE_INCOME_WEIGHT * income_factor) + (DEPOSITOR_FINANCIAL_ADVISORY_USE_EDUCATION_WEIGHT * education_factor)
     
     # Clamp the result in range 0.01 to 0.99
     advisory_use_score = max(0.01, min(0.99, raw_score))
@@ -140,7 +127,7 @@ class DepositorCSV(Agent):
         self.initial_balance = self.depositor_raw_data['balance']
         self.balance = self.initial_balance
         self.age = self.depositor_raw_data['age']
-        self.income = income_dict[self.depositor_raw_data['job']]
+        self.income = DEPOSITOR_INCOME_DICT[self.depositor_raw_data['job']]
         self.gender = random.choice(['male', 'female'])
         self.marital = self.depositor_raw_data['marital']
         self.education = self.depositor_raw_data['education']
@@ -158,6 +145,9 @@ class DepositorCSV(Agent):
         self.current_withdraw_amount = 0
         self.set_up_bdi()
         self.set_up_average_deposit_amount()
+        
+        logger.info(f"Depositor {self.unique_id} initialized with age: {self.age}, income: {self.income}, education: {self.education}, gender: {self.gender}, marital: {self.marital}, housing: {self.housing}, loan: {self.loan}, duration: {self.duration}, default: {self.default}, balance: {self.balance}.")
+        logger.info(f"Depositor {self.unique_id} initialized with financial literacy: {self.financial_literacy}, advisory use: {self.advisory_use}, risk aversion: {self.risk_aversion}")
 
         
         # self.bdi.update_desires(risk_aversion)

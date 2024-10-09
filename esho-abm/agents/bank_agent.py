@@ -3,34 +3,38 @@ import numpy as np
 from random import choice, shuffle, choices
 from mesa import Agent
 import logging
+from utils.constants import *
 
 logger = logging.getLogger(__name__)
-
 
 
 class Bank(Agent):
     def __init__(self, unique_id, model):
         super().__init__(unique_id, model)
-        self.equity = 100
+        self.equity = BASE_BANK_EQUITY
         self.deposits = 0
         self.depositors = []
         self.loans = 0
         self.reserves = 0
         self.defaulted_loans = 0
-        self.min_reserves_ratio = 0.03
-        self.capital_ratio = 0.08
+        self.min_reserves_ratio = BASE_BANK_MIN_RESERVES_RATIO
+        self.capital_ratio = BASE_BANK_CAPITAL_RATIO
         self.loan_book = []
         self.solvent = True
         self.bankrupted = False
+
+        # TODO RiskFreeRate IR Mechanism for whole model and individual IRMs for each bank.
+        # TODO: Interest Rate Horizon?
         # self.interest_rate = self.model.interest_rate_mechanism.interest_rate  
         # self.interest_rate = None
-        self.interest_rate_horizon = self.setup_interest_rate() # This should be a vector of 52 numbers. 
+        self.interest_rate_horizon = self.setup_interest_rate()
         self.period_number = 0
     
     def setup_interest_rate(self):
-        # This should be a vector of 52 numbers
+        # This should be a vector of length equal to the number of periods in simulation.
         config = self.model.config
         interest_rate_dynamic_10 = config['exogenous']['interest_rate_dynamic_10']
+        # TODO: replace with interest rate from IR model
         return interest_rate_dynamic_10
     
     def step(self):
@@ -56,7 +60,7 @@ class Bank(Agent):
 
     def evaluate_solvency(self):
         total_assets = self.reserves + self.loans
-        risk_weighted_assets = self.loans * 0.5  # Assume some risk weighting for simplicity
+        risk_weighted_assets = self.loans * BANK_RISK_WEIGHTED_ASSETS_MULTIPLIER  # Assume some risk weighting for simplicity
         capital_ratio = self.equity / risk_weighted_assets if risk_weighted_assets > 0 else 0
         
         if capital_ratio < self.capital_ratio:
@@ -104,6 +108,7 @@ class Bank(Agent):
         self.loans = 0
         self.equity = 0
         self.reserves = 0
+        self.bankrupted = True
 
     def get_safety_score(self):
         # Calculate safety score based on reserves, deposits, and loans
