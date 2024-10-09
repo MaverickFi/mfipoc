@@ -3,7 +3,7 @@ name = "Depositor-Loan-Bank Model"
 seed = 47
 simulation_runtime = 10
 number_of_banks = 1
-number_of_depositors = 5
+number_of_depositors = "csv"
 number_of_loans = 0
 
 [exogenous]
