@@ -58,6 +58,7 @@ class BankModel(Model):
             self.bank = Bank(0, self)
             self.schedule.add(self.bank)
             logger.info(f"Bank {self.bank.unique_id} created")
+            
             # create depositor agents 
             if self.config['model']['number_of_depositors'] != 'csv':
                 for i in range(self.num_depositors):
@@ -67,7 +68,7 @@ class BankModel(Model):
                     depositor.bank = self.bank
                     self.bank.depositors.append(depositor)
                     logger.info(f"Depositor {depositor.unique_id} created in bank {self.bank.unique_id}")
-                    
+
             elif self.config['model']['number_of_depositors'] == 'csv':
                 for i in range(self.num_depositors):
                     depositor = DepositorCSV(i + self.num_banks, self, depositor_data.iloc[i])
