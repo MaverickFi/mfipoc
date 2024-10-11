@@ -154,13 +154,42 @@ class DepositorCSV(Agent):
 
     def set_up_bdi(self):
         self.bdi = BDI(config=self.model.config, depositor=self)
+        logger.info(f"Depositor {self.unique_id} BDI initialized")
 
 
     def set_up_average_deposit_amount(self):
         mean = self.income * 0.1
         std_dev = mean * 0.2
         self.average_deposit_amount = random.normalvariate(mean, std_dev)
+        logger.info(f"Depositor {self.unique_id} average deposit amount set to {self.average_deposit_amount}")
 
+
+
+
+
+
+    def withdraw(self, amount):
+        if self.bank and self.balance >= amount:
+            self.balance -= amount
+            self.bank.deposits -= amount
+            self.bank.reserves -= amount
+            if self.balance == 0:
+                self.owns_account = False
+                self.bank = None
+
+    def deposit(self, amount):
+        self.current_deposit_amount = amount
+        if self.bank:
+            self.balance += amount
+            self.bank.deposits += amount
+            # self.bank.reserves += amount
+
+    # def find_bank(self):
+    #     intentions = self.bdi.get_action()
+    #     self.change_bank(intentions['current_bank'])
+
+    # def end_period_actions(self):
+    #     self.current_deposit_amount = 0
 
     def decide_period_actions(self):
         # Update beliefs based on current market conditions
@@ -193,6 +222,13 @@ class DepositorCSV(Agent):
         self.bdi.update_beliefs(new_beliefs)
         logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")
 
+    def step(self):
+        if not self.depositor_exit:
+            logger.info(f"Depositor {self.unique_id} balance: {self.balance}")
+            logger.info(f"Depositor {self.unique_id} current deposit amount: {self.current_deposit_amount}")
+            self.decide_period_actions()
+            # self.end_period_actions()
+
 
     # def update_bdi_beliefs_multiple(self):
     #     new_beliefs = {
@@ -216,33 +252,3 @@ class DepositorCSV(Agent):
     #     else:
     #         self.bank = None
     #         self.owns_account = False
-
-    def withdraw(self, amount):
-        if self.bank and self.balance >= amount:
-            self.balance -= amount
-            self.bank.deposits -= amount
-            self.bank.reserves -= amount
-            if self.balance == 0:
-                self.owns_account = False
-                self.bank = None
-
-    def deposit(self, amount):
-        self.current_deposit_amount = amount
-        if self.bank:
-            self.balance += amount
-            self.bank.deposits += amount
-            # self.bank.reserves += amount
-
-    # def find_bank(self):
-    #     intentions = self.bdi.get_action()
-    #     self.change_bank(intentions['current_bank'])
-
-    def end_period_actions(self):
-        self.current_deposit_amount = 0
-
-    def step(self):
-        if not self.depositor_exit:
-            logger.info(f"Depositor {self.unique_id} balance: {self.balance}")
-            logger.info(f"Depositor {self.unique_id} current deposit amount: {self.current_deposit_amount}")
-            self.decide_period_actions()
-            # self.end_period_actions()
