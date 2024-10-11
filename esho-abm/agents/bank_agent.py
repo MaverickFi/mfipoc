@@ -15,11 +15,11 @@ class Bank(Agent):
         self.deposits = 0
         self.depositors = []
         self.loans = 0
-        self.reserves = 0
+        self.reserves = self.equity + self.deposits
         self.defaulted_loans = 0
         self.min_reserves_ratio = BASE_BANK_MIN_RESERVES_RATIO
         self.capital_ratio = BASE_BANK_CAPITAL_RATIO
-        self.loan_book = []
+        # self.loan_book = []
         self.solvent = True
         self.bankrupted = False
 
@@ -27,15 +27,32 @@ class Bank(Agent):
         # TODO: Interest Rate Horizon?
         # self.interest_rate = self.model.interest_rate_mechanism.interest_rate  
         # self.interest_rate = None
-        self.interest_rate_horizon = self.setup_interest_rate()
-        self.period_number = 0
-    
-    def setup_interest_rate(self):
-        # This should be a vector of length equal to the number of periods in simulation.
-        config = self.model.config
-        interest_rate_dynamic_10 = config['exogenous']['interest_rate_dynamic_10']
-        # TODO: replace with interest rate from IR model
-        return interest_rate_dynamic_10
+        
+        self.period_number = self.model.current_period
+        self.interest_rate_horizon = self.setup_bank_interest_rates()
+        self.savings_accounts_interest_rate = None
+        self.money_market_accounts_interest_rate = None
+        self.risk_appetite = None
+        self.market_share_goals = None
+        self.customer_retention_goals = None
+        self.profit_margin_deposit = None
+        self.operating_costs = None
+        self.branch_network_size = None
+        self.digital_banking_capabilities = None
+        self.brand_strength = None
+
+    def setup_bank_interest_rates(self) -> list:
+        # self.interest_rate = self.model.risk_free_rate_mechanism.interest_rates[self.period_number]
+        rates = self.model.risk_free_rate_mechanism.interest_rates
+        return rates
+
+
+    # def setup_interest_rate(self):
+    #     # This should be a vector of length equal to the number of periods in simulation.
+    #     config = self.model.config
+    #     interest_rate_dynamic_10 = config['exogenous']['interest_rate_dynamic_10']
+    #     # TODO: replace with interest rate from IR model
+    #     return interest_rate_dynamic_10
     
     def step(self):
         if self.solvent:
