@@ -1,5 +1,5 @@
 import logging
-from bank_model import BankModel
+from bank_model import BankSystemModel
 from IR import InterestRateMechanism
 import toml
 from tqdm import tqdm
@@ -56,7 +56,7 @@ def run_simulation(num_steps: int = config['model']['simulation_runtime']):
 
     try:
         # Run the model
-        model_run = BankModel(config, InterestRateMechanism())
+        model_run = BankSystemModel(config)
 
         with tqdm(total=num_steps, desc="Running Model") as progress_bar:
             for _ in range(num_steps):
