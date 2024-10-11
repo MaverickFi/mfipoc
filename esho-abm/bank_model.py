@@ -6,7 +6,7 @@ from agents.bank_agent import Bank
 from agents.depositor_agent import Depositor
 from agents.depositor_csv_agent import DepositorCSV
 # from agents.loan_agent import Loan
-from IR import InterestRateMechanism
+from agent_resources.IR import *
 from mesa.datacollection import DataCollector
 import logging
 from datetime import datetime
@@ -30,7 +30,7 @@ def read_csv_depositor_data(filename:str):
 
 depositor_data = read_csv_depositor_data('data/train_sample.csv')
 
-class BankModel(Model):
+class BankSystemModel(Model):
     def __init__(self, config):
         super().__init__()  
         self.config = config
@@ -39,8 +39,7 @@ class BankModel(Model):
             self.num_depositors = len(depositor_data)
         else:
             self.num_depositors = self.config['model']['number_of_depositors']
-        self.num_loans = self.config['model']['number_of_loans']
-        self.interest_rate_mechanism = InterestRateMechanism()
+        # self.num_loans = self.config['model']['number_of_loans']
         self.schedule = RandomActivation(self)
         self.dc_depositors = DataCollector(
             model_reporters={"Run Deposits": self.depositor_get_total_deposits, 
@@ -50,9 +49,11 @@ class BankModel(Model):
             model_reporters={"BankTotal Deposits": self.bank_get_total_deposits, 
                             }
         )
-        logger.info(f"BankModel initialized with {self.num_banks} banks, {self.num_depositors} depositors, and {self.num_loans} loans")
+        
+        logger.info(f"BankModel initialized with {self.num_banks} banks, {self.num_depositors} depositors.")
         self.current_period = 0
         self.num_periods = self.config['model']['simulation_runtime']
+        self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.num_periods)
 
         if self.num_banks == 1:
             self.bank = Bank(0, self)
