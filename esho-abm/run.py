@@ -1,5 +1,5 @@
 import logging
-from bank_model import BankSystemModel
+from bank_system_model import BankSystemModel
 # from IR import InterestRateMechanism
 import plotly.express as px
 import toml
@@ -56,7 +56,7 @@ def run_with_progress(num_steps):
 
         logger.info('Logging started')
 
-    model_run = BankSystemModel(config)
+    model_run = BankSystemModel(config, bank_dfs)
 
     with tqdm(total=num_steps, desc="Running Model") as progress_bar:
         for _ in range(config['model']['simulation_runtime']):
@@ -77,7 +77,52 @@ if __name__ == "__main__":
     # instantiate with config.toml 
     config = toml.load("config.toml")
     logger.info("Starting the BankModel simulation")
-    model = BankSystemModel(config)
+
+    date_str = str(datetime.today())
+
+    # load datasets 
+
+    def read_csv_depositor_data(filename:str):
+        """
+        Reads the CSV file at filename and returns a pandas dataframe.
+
+        Returns:
+            df (pandas.DataFrame): A dataframe containing the data from the CSV file.
+        """
+        df = pd.read_csv(filename)
+        return df
+
+    def read_csv_depositor_data_multiple_banks(filename:str):
+        df = pd.read_csv(filename)
+        # make unique dfs's based on number of unique categorical vals in  'bank_id' column
+        unique_bank_ids = df['bank_id'].unique()
+        for bank_id in unique_bank_ids:
+            df_bank = df[df['bank_id'] == bank_id]
+            yield df_bank
+        logger.info(f"Created {len(unique_bank_ids)} unique dataframes from {filename}")
+        logger.info(f"Unique bank ids: {unique_bank_ids}")
+        logger.info(f"df_bank.head(): {df_bank.head()}")
+        
+
+    if config['model']['number_of_banks'] == 1:
+        bank_dfs = read_csv_depositor_data('data/train_sample.csv')
+        logger.info(f"Depositor data loaded for single bank model: {bank_dfs.head()}")
+
+    elif config['model']['number_of_banks'] > 1:
+        depositor_data_multiple_banks = read_csv_depositor_data_multiple_banks('data/train_sample_multiple_banks.csv')
+        logger.info(f"Depositor data loaded for multiple bank model. Generator object created.")
+        # Iterate over the generator to get each DataFrame
+        bank_dfs = []
+        for bank_df in depositor_data_multiple_banks:
+            print(bank_df.head())
+            # store each bank_df in bank_dfs
+            bank_dfs.append(bank_df)
+        logger.info(f"Bank dataframes loaded: {bank_dfs[0].head()}. Total number of bank dataframes: {len(bank_dfs)}.")
+    
+    else:
+        raise ValueError("Invalid number of banks specified in config.toml")
+
+    # model = BankSystemModel(config, bank_dfs)
     run_with_progress(num_steps=config['model']['simulation_runtime'])
 
     

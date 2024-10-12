@@ -13,7 +13,53 @@ class BDI:
     def __init__(self, config, depositor):
         self.depositor = depositor
         self.beliefs = {
-            'interest_rates': config['exogenous']['interest_rate_dynamic_10'], # pull interest rates from config 
+            # 'interest_rates': config['exogenous']['interest_rate_dynamic_10'], # pull interest rates from config 
+            'interest_rates': self.depositor.bank.current_interest_rate, # pull interest rate from assigned bank
+            'market_stability': 1.0,  # Overall market stability (0.0 to 1.0)
+        }
+        self.desires = {
+            'maximize_returns': 0.5,  # Desire to maximize returns (0.0 to 1.0)
+            'minimize_risk': 0.5,  # Desire to minimize risk (0.0 to 1.0)
+        }
+        self.intentions = {
+            'withdraw_amount': 0,  # Amount the agent intends to withdraw
+            'deposit_amount': 0,  # Amount the agent intends to deposit
+        }
+        logger.info(f"Depositor {depositor.unique_id} using BDI (single bank) initialized with beliefs: {self.beliefs}, desires: {self.desires}, intentions: {self.intentions}")
+
+    def update_beliefs(self, new_beliefs: dict):
+        for key, value in new_beliefs.items():
+            if key in self.beliefs:
+                self.beliefs[key] = value
+
+    def update_desires(self, risk_aversion: float):
+        # Adjust desires based on risk aversion
+        self.desires['maximize_returns'] = 1 - risk_aversion
+        self.desires['minimize_risk'] = risk_aversion
+
+    def form_intentions(self):
+        # form intentions based on beliefs and desires
+        # interest_rate = self.beliefs['interest_rates'][self.model.current_period]
+
+        # # if self.desires['minimize_risk'] > self.desires['maximize_returns']:
+        # #     self.intentions['current_bank'] = 
+
+        # # Determine withdraw/deposit amounts based on interest rate
+        if self.beliefs['interest_rates'][self.depositor.model.current_period] > 0.02:
+            self.intentions['deposit_amount'] = 20
+        else:
+            self.intentions['withdraw_amount'] = 20
+
+    def get_action(self):
+        self.form_intentions()
+        return self.intentions
+    
+class BDI_multiple:
+    def __init__(self, config, depositor):
+        self.depositor = depositor
+        self.beliefs = {
+            # 'interest_rates': config['exogenous']['interest_rate_dynamic_10'], # pull interest rates from config 
+            'interest_rates': self.depositor.bank.current_interest_rate, # pull interest rate from assigned bank
             'market_stability': 1.0,  # Overall market stability (0.0 to 1.0)
         }
         self.desires = {
@@ -153,9 +199,12 @@ class DepositorCSV(Agent):
         # self.bdi.update_desires(risk_aversion)
 
     def set_up_bdi(self):
-        self.bdi = BDI(config=self.model.config, depositor=self)
-        logger.info(f"Depositor {self.unique_id} BDI initialized")
-
+        if self.model.num_banks == 1:
+            self.bdi = BDI(config=self.model.config, depositor=self)
+        else:
+            self.bdi = BDI_multiple(config=self.model.config, depositor=self)
+        logger.info(f"Depositor {self.unique_id} BDI initialized. Type: {type(self.bdi)}")
+        logger.info(f"Depositor {self.unique_id} BDI beliefs: {self.bdi.beliefs}")
 
     def set_up_average_deposit_amount(self):
         mean = self.income * 0.1
@@ -193,7 +242,10 @@ class DepositorCSV(Agent):
 
     def decide_period_actions(self):
         # Update beliefs based on current market conditions
-        self.update_bdi_beliefs_single_bank()
+        if self.model.num_banks == 1:
+            self.update_bdi_beliefs_single_bank()
+        else:
+            self.update_bdi_beliefs_multiple()
         # self.current_deposit_amount = self.bdi.intentions['deposit_amount'] 
         # self.current_withdraw_amount = self.bdi.intentions['withdraw_amount']
         
@@ -230,14 +282,14 @@ class DepositorCSV(Agent):
             # self.end_period_actions()
 
 
-    # def update_bdi_beliefs_multiple(self):
-    #     new_beliefs = {
-    #         'bank_safety': {bank.unique_id: bank.get_safety_score() for bank in self.model.schedule.agents if isinstance(bank, Bank)},
-    #         'interest_rates': {bank.unique_id: bank.interest_rate for bank in self.model.schedule.agents if isinstance(bank, Bank)},
-    #         # 'market_stability': self.model.get_market_stability() # linked to loan existence.
-    #     }
-    #     self.bdi.update_beliefs(new_beliefs)
-    #     logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")
+    def update_bdi_beliefs_multiple(self):
+        new_beliefs = {
+            'bank_safety': {bank.unique_id: bank.get_safety_score() for bank in self.model.schedule.agents if isinstance(bank, Bank)},
+            'interest_rates': {bank.unique_id: bank.current_interest_rate for bank in self.model.schedule.agents if isinstance(bank, Bank)},
+            # 'market_stability': self.model.get_market_stability() # linked to loan existence.
+        }
+        self.bdi.update_beliefs(new_beliefs)
+        logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")
 
     # def change_bank(self, new_bank_id):
     #     new_bank = next((bank for bank in self.model.schedule.agents if isinstance(bank, Bank) and bank.unique_id == new_bank_id), None)

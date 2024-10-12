@@ -1,4 +1,4 @@
-# import Mes
+# import Mesa submodules
 from mesa.time import RandomActivation
 from mesa.space import MultiGrid
 from mesa.model import Model
@@ -12,26 +12,45 @@ import logging
 from datetime import datetime
 import utils.modelquery as mq
 import pandas as pd
+import toml
+from typing import Optional
 
+config = toml.load('config.toml')
+# TODO: add argparse for config file
+# TODO: confirm config import does not break run.py
 
 logger = logging.getLogger(__name__)
 
 date_str = str(datetime.today())
 
-def read_csv_depositor_data(filename:str):
-    """
-    Reads the CSV file at filename and returns a pandas dataframe.
+# def read_csv_depositor_data(filename:str):
+#     """
+#     Reads the CSV file at filename and returns a pandas dataframe.
 
-    Returns:
-        df (pandas.DataFrame): A dataframe containing the data from the CSV file.
-    """
-    df = pd.read_csv(filename)
-    return df
+#     Returns:
+#         df (pandas.DataFrame): A dataframe containing the data from the CSV file.
+#     """
+#     df = pd.read_csv(filename)
+#     return df
 
-depositor_data = read_csv_depositor_data('data/train_sample.csv')
+# def read_csv_depositor_data_multiple_banks(filename:str):
+#     df = pd.read_csv(filename)
+#     # make unique dfs's based on number of unique categorical vals in  'bank_id' column
+#     unique_bank_ids = df['bank_id'].unique()
+#     for bank_id in unique_bank_ids:
+#         df_bank = df[df['bank_id'] == bank_id]
+#         yield df_bank
+#     logger.info(f"Created {len(unique_bank_ids)} unique dataframes from {filename}")
+#     logger.info(f"Unique bank ids: {unique_bank_ids}")
+#     logger.info(f"df_bank.head(): {df_bank.head()}")
+
+# if config['model']['number_of_banks'] == 1:
+#     depositor_data = read_csv_depositor_data('data/train_sample.csv')
+# else:
+#     depositor_data_multiple_banks = read_csv_depositor_data_multiple_banks('data/train_sample_multiple_banks.csv')
 
 class BankSystemModel(Model):
-    def __init__(self, config):
+    def __init__(self, config, depositor_data:list[pd.DataFrame]| pd.DataFrame):
         super().__init__()  
         self.config = config
         self.num_banks = self.config['model']['number_of_banks']
@@ -41,14 +60,14 @@ class BankSystemModel(Model):
             self.num_depositors = self.config['model']['number_of_depositors']
         # self.num_loans = self.config['model']['number_of_loans']
         self.schedule = RandomActivation(self)
-        self.dc_depositors = DataCollector(
-            model_reporters={"Run Deposits": self.depositor_get_total_deposits, 
-                            }
-        )   
-        self.dc_banks = DataCollector(
-            model_reporters={"BankTotal Deposits": self.bank_get_total_deposits, 
-                            }
-        )
+        # self.dc_depositors = DataCollector(
+        #     model_reporters={"Run Deposits": self.depositor_get_total_deposits, 
+        #                     }
+        # )   
+        # self.dc_banks = DataCollector(
+        #     model_reporters={"BankTotal Deposits": self.bank_get_total_deposits, 
+        #                     }
+        # )
         
         logger.info(f"BankModel initialized with {self.num_banks} banks, {self.num_depositors} depositors.")
         self.current_period = 0
@@ -90,24 +109,100 @@ class BankSystemModel(Model):
             #     self.bank.loans.append(loan)
             #     logger.info(f"Loan {loan.unique_id} created in bank {self.bank.unique_id}")
         else:
-            for i in range(self.num_banks):
-                bank = Bank(i, self)
-                self.schedule.add(bank)
-                logger.info(f"Bank {bank.unique_id} created")
+            self.setup_multiple_banks(bank_count=self.num_banks, depositor_data=depositor_data) # default is 2
 
-        # # Create loans
-        # self.loans = []
-        # for i in range(self.num_loans):
-        #     loan = Loan(i + self.num_banks + self.num_depositors, self, amount=self.random.randint(config['loan_agent']['loan_amount_min'], config['loan_agent']['loan_amount_max']))
-        #     self.schedule.add(loan)
-        #     self.loans.append(loan)
-        #     logger.info(f"Loan {loan.unique_id} created at {loan.pos}")
 
+
+    
+    # def setup_multiple_banks(self, bank_count:int, depositor_data:list[pd.DataFrame]):
+    #     banks = []
+    #     for i in range(bank_count):
+    #         bank = Bank(i, self)
+    #         self.schedule.add(bank)
+    #         banks.append(bank)  # Keep track of banks
+    #         logger.info(f"Bank {bank.unique_id} created")
+        
+    #     # create depositor agents
+    #     if self.config['model']['number_of_depositors'] != 'csv':
+    #         for i in range(self.num_depositors):
+    #             depositor = Depositor(i + self.num_banks, self)
+    #             self.schedule.add(depositor)
+    #             # Assign depositor to a bank (e.g., round-robin or other logic)
+    #             bank = banks[i % bank_count]
+    #             depositor.bank = bank
+    #             bank.depositors.append(depositor)
+    #             logger.info(f"Depositor {depositor.unique_id} created in bank {bank.unique_id}")
+        
+    #     elif self.config['model']['number_of_depositors'] == 'csv':
+    #         if isinstance(depositor_data, list):
+    #             for df in depositor_data:
+    #                 for i in range(len(df)):
+    #                     depositor = DepositorCSV(i + self.num_banks, self, df.iloc[i])
+    #                     self.schedule.add(depositor)
+    #                     # assign depositor to appropriate bank by bank_id
+    #                     bank = self.get_bank_by_id(df.iloc[i]['bank_id'])
+    #                     if bank:
+    #                         depositor.bank = bank
+    #                         bank.depositors.append(depositor)
+    #                         logger.info(f"Depositor {depositor.unique_id} created in bank {depositor.bank.unique_id}")
+                
+
+
+    def setup_multiple_banks(self, bank_count: int, depositor_data: Optional[list[pd.DataFrame]]):
+        """
+        Set up multiple banks and create depositor agents. Assign depositors to banks.
+
+        Args:
+            bank_count (int): Number of banks to create.
+            depositor_data (list[pd.DataFrame], optional): Data for depositors, when loaded from CSV. Defaults to None.
+        """
+        banks = []
+        for i in range(bank_count):
+            bank = Bank(i, self)
+            self.schedule.add(bank)
+            bank.depositors = []  # Initialize depositors list
+            banks.append(bank)
+            logger.info(f"Bank {bank.unique_id} created")
+        
+        # Create depositor agents
+        if self.config['model']['number_of_depositors'] != 'csv':
+            for i in range(self.num_depositors):
+                depositor = Depositor(i + self.num_banks, self)
+                self.schedule.add(depositor)
+                # Assign depositor to a bank (round-robin or other logic)
+                bank = banks[i % bank_count]
+                depositor.bank = bank
+                bank.depositors.append(depositor)
+                logger.info(f"Depositor {depositor.unique_id} created in bank {bank.unique_id}")
+        
+        elif self.config['model']['number_of_depositors'] == 'csv' and isinstance(depositor_data, list):
+            bank_map = {bank.unique_id: bank for bank in banks}  # Create a mapping of banks by ID
+            for df in depositor_data:
+                for i in range(len(df)):
+                    depositor = DepositorCSV(i + self.num_banks, self, df.iloc[i])
+                    self.schedule.add(depositor)
+                    # Assign depositor to appropriate bank by bank_id
+                    bank = bank_map.get(df.iloc[i]['bank_id'])
+                    if bank:
+                        depositor.bank = bank
+                        bank.depositors.append(depositor)
+                        logger.info(f"Depositor {depositor.unique_id} created in bank {depositor.bank.unique_id}")
+                    else:
+                        logger.warning(f"Bank ID {df.iloc[i]['bank_id']} not found for Depositor {depositor.unique_id}")
+
+
+    def get_bank_by_id(self, bank_id:int):
+        for agent in self.schedule.agents:
+            if isinstance(agent, Bank) and agent.unique_id == bank_id:
+                return agent
+        return None
+
+    
     def step(self):
         logger.info(f"\nCurrent period (tick): {self.current_period}.\n")
         self.schedule.step()
-        self.dc_depositors.collect(self)
-        self.dc_banks.collect(self)
+        # self.dc_depositors.collect(self)
+        # self.dc_banks.collect(self)
         self.current_period += 1
         logger.info(f"Current period: {self.current_period}")
 
@@ -128,7 +223,8 @@ class BankSystemModel(Model):
     #     for depositor in self.bank.depositors:
     #         total_deposits += depositor.current_deposit_amount
         # return total_deposits
-
+    
+    # TODO Fix this
     def depositor_get_total_deposits(self):
         deps_total = [dep.current_deposit_amount for dep in self.bank.depositors]
         return deps_total
@@ -199,3 +295,14 @@ class BankSystemModel(Model):
     #         return 1.0  # Or another appropriate value for maximum stability
         
     #     return total_deposits / total_loans
+
+
+            
+
+        # # Create loans
+        # self.loans = []
+        # for i in range(self.num_loans):
+        #     loan = Loan(i + self.num_banks + self.num_depositors, self, amount=self.random.randint(config['loan_agent']['loan_amount_min'], config['loan_agent']['loan_amount_max']))
+        #     self.schedule.add(loan)
+        #     self.loans.append(loan)
+        #     logger.info(f"Loan {loan.unique_id} created at {loan.pos}")

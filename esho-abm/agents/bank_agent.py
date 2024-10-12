@@ -30,6 +30,7 @@ class Bank(Agent):
         
         self.period_number = self.model.current_period
         self.interest_rate_horizon = self.setup_bank_interest_rates()
+        self.current_interest_rate = self.current_interest_rate()
         self.savings_accounts_interest_rate = None
         self.money_market_accounts_interest_rate = None
         self.risk_appetite = None
@@ -45,6 +46,9 @@ class Bank(Agent):
         # self.interest_rate = self.model.risk_free_rate_mechanism.interest_rates[self.period_number]
         rates = self.model.risk_free_rate_mechanism.interest_rates
         return rates
+    
+    def current_interest_rate(self):
+        return self.interest_rate_horizon[self.model.current_period]
 
 
     # def setup_interest_rate(self):
