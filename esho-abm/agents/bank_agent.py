@@ -42,6 +42,9 @@ class Bank(Agent):
         self.digital_banking_capabilities = None
         self.brand_strength = None
 
+        self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
+        self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
+
     def setup_bank_interest_rates(self) -> list:
         # self.interest_rate = self.model.risk_free_rate_mechanism.interest_rates[self.period_number]
         rates = self.model.risk_free_rate_mechanism.interest_rates
@@ -51,12 +54,6 @@ class Bank(Agent):
         return self.interest_rate_horizon[self.model.current_period]
 
 
-    # def setup_interest_rate(self):
-    #     # This should be a vector of length equal to the number of periods in simulation.
-    #     config = self.model.config
-    #     interest_rate_dynamic_10 = config['exogenous']['interest_rate_dynamic_10']
-    #     # TODO: replace with interest rate from IR model
-    #     return interest_rate_dynamic_10
     
     def step(self):
         if self.solvent:
@@ -87,6 +84,15 @@ class Bank(Agent):
         if capital_ratio < self.capital_ratio:
             self.solvent = False
             logging.info(f"Bank {self.unique_id} is insolvent with capital ratio {capital_ratio}.")
+    
+
+    
+    # def setup_interest_rate(self):
+    #     # This should be a vector of length equal to the number of periods in simulation.
+    #     config = self.model.config
+    #     interest_rate_dynamic_10 = config['exogenous']['interest_rate_dynamic_10']
+    #     # TODO: replace with interest rate from IR model
+    #     return interest_rate_dynamic_10
 
     # not done 
     # def make_loans(self):
@@ -155,3 +161,24 @@ class Bank(Agent):
 
     def calculate_bank_deposits(self):
         self.bank_deposits = self.bank_deposits + self.net_deposit_flow
+
+
+class FTPMechanism:
+    def __init__(self, bank):
+        self.bank = bank
+        self.loan_book = bank.loan_book
+        self.business_costs_lending = bank.business_costs_lending
+        self.business_costs_deposit = bank.business_costs_deposit
+        # self.loan_loss_rate = bank.loan_loss_rate
+        self.target_return_on_assets = bank.target_return_on_assets
+        # strategic goals 
+        # competitor behaviour assessment 
+        # market conditions
+
+        self.lending_rate = self.business_costs_lending + self.target_return_on_assets
+        self.deposit_rate = self.business_costs_deposit + self.target_return_on_assets
+
+    def get_FTP_rate(self):
+        return self.FTP_rate
+    
+    

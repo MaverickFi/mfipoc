@@ -60,19 +60,18 @@ class BankSystemModel(Model):
             self.num_depositors = self.config['model']['number_of_depositors']
         # self.num_loans = self.config['model']['number_of_loans']
         self.schedule = RandomActivation(self)
-        # self.dc_depositors = DataCollector(
-        #     model_reporters={"Run Deposits": self.depositor_get_total_deposits, 
-        #                     }
-        # )   
-        # self.dc_banks = DataCollector(
-        #     model_reporters={"BankTotal Deposits": self.bank_get_total_deposits, 
-        #                     }
-        # )
-        
+
         logger.info(f"BankModel initialized with {self.num_banks} banks, {self.num_depositors} depositors.")
         self.current_period = 0
         self.num_periods = self.config['model']['simulation_runtime']
         self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.num_periods)
+        self.base_interest_rate = self.config['exogenous']['interest_rate_static']
+        self.base_deposit_level = self.config['bank_agent']['deposit_level']
+        self.mft_deposit_level = self.config['mft_system']['mft_agg_deposit_level']
+        self.mft_interest_rate = self.config['mft_system']['interest_rate']
+        self.mft_withdrawal_rate = self.config['mft_system']['withdrawal_rate']
+        self.mean_withdrawal_rate = self.compute_mean_withdrawal_rate()
+        logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
 
         if self.num_banks == 1:
             self.bank = Bank(0, self)
@@ -112,6 +111,21 @@ class BankSystemModel(Model):
             self.setup_multiple_banks(bank_count=self.num_banks, depositor_data=depositor_data) # default is 2
 
 
+        # TODO Fix this. 
+        self.dc_depositors = DataCollector(
+            model_reporters={"Run Deposits": self.depositor_get_total_deposits, 
+                            }
+        )   
+        self.dc_banks = DataCollector(
+            model_reporters={"BankTotal Deposits": self.bank_get_total_deposits, 
+                            }
+        )
+        
+
+    def compute_mean_withdrawal_rate(self):
+        alpha = 0.1
+        beta = 0.01
+        return self.mft_withdrawal_rate + alpha * (self.mft_interest_rate - self.base_interest_rate) + beta * (self.mft_deposit_level - self.base_deposit_level)
 
     
     # def setup_multiple_banks(self, bank_count:int, depositor_data:list[pd.DataFrame]):
@@ -156,12 +170,12 @@ class BankSystemModel(Model):
             bank_count (int): Number of banks to create.
             depositor_data (list[pd.DataFrame], optional): Data for depositors, when loaded from CSV. Defaults to None.
         """
-        banks = []
+        self.banks = []
         for i in range(bank_count):
             bank = Bank(i, self)
             self.schedule.add(bank)
             bank.depositors = []  # Initialize depositors list
-            banks.append(bank)
+            self.banks.append(bank)
             logger.info(f"Bank {bank.unique_id} created")
         
         # Create depositor agents
@@ -170,13 +184,13 @@ class BankSystemModel(Model):
                 depositor = Depositor(i + self.num_banks, self)
                 self.schedule.add(depositor)
                 # Assign depositor to a bank (round-robin or other logic)
-                bank = banks[i % bank_count]
+                bank = self.banks[i % bank_count]
                 depositor.bank = bank
                 bank.depositors.append(depositor)
                 logger.info(f"Depositor {depositor.unique_id} created in bank {bank.unique_id}")
         
         elif self.config['model']['number_of_depositors'] == 'csv' and isinstance(depositor_data, list):
-            bank_map = {bank.unique_id: bank for bank in banks}  # Create a mapping of banks by ID
+            bank_map = {bank.unique_id: bank for bank in self.banks}  # Create a mapping of banks by ID
             for df in depositor_data:
                 for i in range(len(df)):
                     depositor = DepositorCSV(i + self.num_banks, self, df.iloc[i])
@@ -196,6 +210,12 @@ class BankSystemModel(Model):
             if isinstance(agent, Bank) and agent.unique_id == bank_id:
                 return agent
         return None
+    
+    # def compute_mean_withdrawal_rate(self, interest_rate, deposit_level, base_interest_rate=0.05, base_deposit_level=10000000):
+    #     alpha = 0.1  # Sensitivity to interest rate
+    #     beta = 0.01  # Sensitivity to deposit level
+    #     return 0.02 + alpha * (interest_rate - self.base_interest_rate) + beta * (deposit_level - self.base_deposit_level)
+
 
     
     def step(self):

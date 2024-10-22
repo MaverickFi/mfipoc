@@ -28,6 +28,13 @@ loan_amount_max = 200
 
 [bank_agent]
 initial_reserves = 1000
+deposit_level = 10000000
+
+[mft_system]
+mft_agg_deposit_level = 10000000
+interest_rate = 0.05
+withdrawal_rate = 0.02
+
 
 [depositor_agent]
 initial_deposit = 100
