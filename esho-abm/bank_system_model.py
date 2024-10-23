@@ -123,43 +123,15 @@ class BankSystemModel(Model):
         
 
     def compute_mean_withdrawal_rate(self):
-        alpha = 0.1
-        beta = 0.01
+        alpha = 0.1 # Sensitivity to interest rate changes
+        beta = 0.01  # Sensitivity to deposit level changes
         return self.mft_withdrawal_rate + alpha * (self.mft_interest_rate - self.base_interest_rate) + beta * (self.mft_deposit_level - self.base_deposit_level)
 
-    
-    # def setup_multiple_banks(self, bank_count:int, depositor_data:list[pd.DataFrame]):
-    #     banks = []
-    #     for i in range(bank_count):
-    #         bank = Bank(i, self)
-    #         self.schedule.add(bank)
-    #         banks.append(bank)  # Keep track of banks
-    #         logger.info(f"Bank {bank.unique_id} created")
-        
-    #     # create depositor agents
-    #     if self.config['model']['number_of_depositors'] != 'csv':
-    #         for i in range(self.num_depositors):
-    #             depositor = Depositor(i + self.num_banks, self)
-    #             self.schedule.add(depositor)
-    #             # Assign depositor to a bank (e.g., round-robin or other logic)
-    #             bank = banks[i % bank_count]
-    #             depositor.bank = bank
-    #             bank.depositors.append(depositor)
-    #             logger.info(f"Depositor {depositor.unique_id} created in bank {bank.unique_id}")
-        
-    #     elif self.config['model']['number_of_depositors'] == 'csv':
-    #         if isinstance(depositor_data, list):
-    #             for df in depositor_data:
-    #                 for i in range(len(df)):
-    #                     depositor = DepositorCSV(i + self.num_banks, self, df.iloc[i])
-    #                     self.schedule.add(depositor)
-    #                     # assign depositor to appropriate bank by bank_id
-    #                     bank = self.get_bank_by_id(df.iloc[i]['bank_id'])
-    #                     if bank:
-    #                         depositor.bank = bank
-    #                         bank.depositors.append(depositor)
-    #                         logger.info(f"Depositor {depositor.unique_id} created in bank {depositor.bank.unique_id}")
-                
+        # # Initialize key variables
+        # aggregate_deposit_level = 10000000  # Total deposits in the system
+        # interest_rate = 0.05  # Initial interest rate (5%)
+        # withdrawal_rate = 0.02  # Initial average withdrawal rate (2% of total deposits)
+
 
 
     def setup_multiple_banks(self, bank_count: int, depositor_data: Optional[list[pd.DataFrame]]):
@@ -211,12 +183,6 @@ class BankSystemModel(Model):
                 return agent
         return None
     
-    # def compute_mean_withdrawal_rate(self, interest_rate, deposit_level, base_interest_rate=0.05, base_deposit_level=10000000):
-    #     alpha = 0.1  # Sensitivity to interest rate
-    #     beta = 0.01  # Sensitivity to deposit level
-    #     return 0.02 + alpha * (interest_rate - self.base_interest_rate) + beta * (deposit_level - self.base_deposit_level)
-
-
     
     def step(self):
         logger.info(f"\nCurrent period (tick): {self.current_period}.\n")
@@ -326,3 +292,37 @@ class BankSystemModel(Model):
         #     self.schedule.add(loan)
         #     self.loans.append(loan)
         #     logger.info(f"Loan {loan.unique_id} created at {loan.pos}")
+
+    
+    # def setup_multiple_banks(self, bank_count:int, depositor_data:list[pd.DataFrame]):
+    #     banks = []
+    #     for i in range(bank_count):
+    #         bank = Bank(i, self)
+    #         self.schedule.add(bank)
+    #         banks.append(bank)  # Keep track of banks
+    #         logger.info(f"Bank {bank.unique_id} created")
+        
+    #     # create depositor agents
+    #     if self.config['model']['number_of_depositors'] != 'csv':
+    #         for i in range(self.num_depositors):
+    #             depositor = Depositor(i + self.num_banks, self)
+    #             self.schedule.add(depositor)
+    #             # Assign depositor to a bank (e.g., round-robin or other logic)
+    #             bank = banks[i % bank_count]
+    #             depositor.bank = bank
+    #             bank.depositors.append(depositor)
+    #             logger.info(f"Depositor {depositor.unique_id} created in bank {bank.unique_id}")
+        
+    #     elif self.config['model']['number_of_depositors'] == 'csv':
+    #         if isinstance(depositor_data, list):
+    #             for df in depositor_data:
+    #                 for i in range(len(df)):
+    #                     depositor = DepositorCSV(i + self.num_banks, self, df.iloc[i])
+    #                     self.schedule.add(depositor)
+    #                     # assign depositor to appropriate bank by bank_id
+    #                     bank = self.get_bank_by_id(df.iloc[i]['bank_id'])
+    #                     if bank:
+    #                         depositor.bank = bank
+    #                         bank.depositors.append(depositor)
+    #                         logger.info(f"Depositor {depositor.unique_id} created in bank {depositor.bank.unique_id}")
+                

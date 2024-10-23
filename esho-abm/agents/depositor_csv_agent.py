@@ -18,61 +18,6 @@ class DepositorRiskAversionType(Enum):
 
 
 
-def infer_financial_literacy(age: int, gender: str, income: float, education: str) -> float:
-    # Normalize age factor (younger people might score lower in financial literacy)
-    age_factor = (age / 100) if age <= 100 else 1.0
-    # Gender factor (based on trends, could be used as a modifier)
-    gender_factor = DEPOSITOR_FINANCIAL_LITERACY_MALE_FACTOR if gender.lower() == 'male' else DEPOSITOR_FINANCIAL_LITERACY_FEMALE_FACTOR
-    # Normalize income factor (higher income could correlate with higher financial literacy)
-    income_factor = np.log1p(income) / 10  # Normalizing income using log function
-    # Education factor based on assumed level of financial literacy associated with each level
-    education_map = {
-        'secondary': 0.5,
-        'tertiary': 0.7,
-        'other': 0.8,
-    }
-    education_factor = education_map.get(education.lower(), 0.4)  # Default for less than secondary school
-    
-    # Combine factors with some weightings
-    raw_score = (DEPOSITOR_FINANCIAL_LITERACY_AGE_WEIGHT * age_factor) + (DEPOSITOR_FINANCIAL_LITERACY_GENDER_WEIGHT * gender_factor) + (DEPOSITOR_FINANCIAL_LITERACY_INCOME_WEIGHT * income_factor) + (DEPOSITOR_FINANCIAL_LITERACY_EDUCATION_WEIGHT * education_factor)
-    
-    # Clamp the result in range 0.01 to 0.99
-    financial_literacy_score = max(0.01, min(0.99, raw_score))
-    
-    return round(financial_literacy_score, 2)
-
-
-def infer_financial_advisory_use(age: int, income: float, education: str) -> float:
-    # Age factor (middle-aged and retired individuals are more likely to use financial advisory)
-    if age < 30:
-        age_factor = 0.3
-    elif 30 <= age < 50:
-        age_factor = 0.7
-    else:  # 50 and above
-        age_factor = 0.9
-    
-    # Income factor (high-income earners are more likely to use financial advisory)
-    income_factor = np.log1p(income) / 10  # Normalize income similarly using log function
-    
-    # Education factor (higher education levels are more likely to use financial advisory)
-    education_map = {
-        'secondary': 0.5,
-        'tertiary': 0.7,
-        'other': 0.8,
-    }
-    education_factor = education_map.get(education.lower(), 0.3)  # Default for less than high school
-    
-    # Combine factors with weightings that align with typical financial advisory usage patterns
-    raw_score = (DEPOSITOR_FINANCIAL_ADVISORY_USE_AGE_WEIGHT * age_factor) + (DEPOSITOR_FINANCIAL_ADVISORY_USE_INCOME_WEIGHT * income_factor) + (DEPOSITOR_FINANCIAL_ADVISORY_USE_EDUCATION_WEIGHT * education_factor)
-    
-    # Clamp the result in range 0.01 to 0.99
-    advisory_use_score = max(0.01, min(0.99, raw_score))
-    
-    return round(advisory_use_score, 2)
-
-
-
-
 class DepositorCSV(Agent):
     def __init__(
             self, unique_id: int, 
@@ -92,8 +37,8 @@ class DepositorCSV(Agent):
         self.loan = self.depositor_raw_data['loan']
         self.default = self.depositor_raw_data['default']
         self.duration = self.depositor_raw_data['duration']
-        self.financial_literacy = infer_financial_literacy(self.age, self.gender, self.income, self.education)
-        self.advisory_use = infer_financial_advisory_use(self.age, self.income, self.education)
+        self.financial_literacy = self.infer_financial_literacy(self.age, self.gender, self.income, self.education)
+        self.advisory_use = self.infer_financial_advisory_use(self.age, self.income, self.education)
         self.bank = None
         self.owns_account = False
         self.depositor_exit = False
@@ -118,6 +63,58 @@ class DepositorCSV(Agent):
             self.bdi = BDI_multiple(config=self.model.config, depositor=self)
         logger.info(f"Depositor {self.unique_id} BDI initialized. Type: {type(self.bdi)}")
         logger.info(f"Depositor {self.unique_id} BDI beliefs: {self.bdi.beliefs}")
+
+    def infer_financial_literacy(age: int, gender: str, income: float, education: str) -> float:
+        # Normalize age factor (younger people might score lower in financial literacy)
+        age_factor = (age / 100) if age <= 100 else 1.0
+        # Gender factor (based on trends, could be used as a modifier)
+        gender_factor = DEPOSITOR_FINANCIAL_LITERACY_MALE_FACTOR if gender.lower() == 'male' else DEPOSITOR_FINANCIAL_LITERACY_FEMALE_FACTOR
+        # Normalize income factor (higher income could correlate with higher financial literacy)
+        income_factor = np.log1p(income) / 10  # Normalizing income using log function
+        # Education factor based on assumed level of financial literacy associated with each level
+        education_map = {
+            'secondary': 0.5,
+            'tertiary': 0.7,
+            'other': 0.8,
+        }
+        education_factor = education_map.get(education.lower(), 0.4)  # Default for less than secondary school
+        
+        # Combine factors with some weightings
+        raw_score = (DEPOSITOR_FINANCIAL_LITERACY_AGE_WEIGHT * age_factor) + (DEPOSITOR_FINANCIAL_LITERACY_GENDER_WEIGHT * gender_factor) + (DEPOSITOR_FINANCIAL_LITERACY_INCOME_WEIGHT * income_factor) + (DEPOSITOR_FINANCIAL_LITERACY_EDUCATION_WEIGHT * education_factor)
+        
+        # Clamp the result in range 0.01 to 0.99
+        financial_literacy_score = max(0.01, min(0.99, raw_score))
+        
+        return round(financial_literacy_score, 2)
+
+
+    def infer_financial_advisory_use(age: int, income: float, education: str) -> float:
+        # Age factor (middle-aged and retired individuals are more likely to use financial advisory)
+        if age < 30:
+            age_factor = 0.3
+        elif 30 <= age < 50:
+            age_factor = 0.7
+        else:  # 50 and above
+            age_factor = 0.9
+        
+        # Income factor (high-income earners are more likely to use financial advisory)
+        income_factor = np.log1p(income) / 10  # Normalize income similarly using log function
+        
+        # Education factor (higher education levels are more likely to use financial advisory)
+        education_map = {
+            'secondary': 0.5,
+            'tertiary': 0.7,
+            'other': 0.8,
+        }
+        education_factor = education_map.get(education.lower(), 0.3)  # Default for less than high school
+        
+        # Combine factors with weightings that align with typical financial advisory usage patterns
+        raw_score = (DEPOSITOR_FINANCIAL_ADVISORY_USE_AGE_WEIGHT * age_factor) + (DEPOSITOR_FINANCIAL_ADVISORY_USE_INCOME_WEIGHT * income_factor) + (DEPOSITOR_FINANCIAL_ADVISORY_USE_EDUCATION_WEIGHT * education_factor)
+        
+        # Clamp the result in range 0.01 to 0.99
+        advisory_use_score = max(0.01, min(0.99, raw_score))
+        
+        return round(advisory_use_score, 2)
 
     def set_up_average_deposit_amount(self) -> float:
         mean = self.income * 0.1
@@ -347,3 +344,10 @@ class BDI_multiple:
     def get_action(self):
         self.form_intentions()
         return self.intentions
+    
+
+
+class DepositorRiskAversionType(Enum):
+    RISK_AVERSE = 1
+    RISK_NEUTRAL = 2
+    RISK_LOVING = 3
