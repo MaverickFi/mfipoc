@@ -39,6 +39,17 @@ withdrawal_rate = 0.02
 [depositor_agent]
 initial_deposit = 100
 
+
+[depositor_csv_agent_bank_0]
+depositor_type_split_conservative_saver = 0.2
+depositor_type_split_rate_chaser = 0.2
+depositor_type_split_casual_depositor = 0.6
+
+[depositor_csv_agent_bank_1]
+depositor_type_split_conservative_saver = 0.2
+depositor_type_split_rate_chaser = 0.2
+depositor_type_split_casual_depositor = 0.6
+
 [optional]
 export_data = true
 export_data_format = "csv"
