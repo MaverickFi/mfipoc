@@ -45,17 +45,23 @@ class Bank(Agent):
         self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
         self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
 
+    def __str__(self) -> str:
+        return f"Bank {self.unique_id}"
+    
+    def __repr__(self) -> str:
+        return f"Bank {self.unique_id}" 
+
     def setup_bank_interest_rates(self) -> list:
         # self.interest_rate = self.model.risk_free_rate_mechanism.interest_rates[self.period_number]
         rates = self.model.risk_free_rate_mechanism.interest_rates
         return rates
     
-    def current_interest_rate(self):
+    def current_interest_rate(self) -> float:
         return self.interest_rate_horizon[self.model.current_period]
 
 
     
-    def step(self):
+    def step(self) -> None:
         if self.solvent:
             self.evaluate_solvency()
             self.evaluate_liquidity()
@@ -64,19 +70,19 @@ class Bank(Agent):
         else:
             self.handle_bankruptcy()
 
-    def evaluate_liquidity(self):
+    def evaluate_liquidity(self) -> None:
         reserves_ratio = self.reserves / (self.deposits + 1)  # Avoid divide by zero
         if reserves_ratio < self.min_reserves_ratio:
             # Try to raise reserves, else face liquidity issues
             self.raise_reserves()
     
-    def raise_reserves(self):
+    def raise_reserves(self) -> None:
         # Borrow from other banks or sell assets to raise liquidity
         logger.info(f"Bank {self.unique_id} is raising reserves.")
         if self.reserves < 0:
             self.bankrupted = True
 
-    def evaluate_solvency(self):
+    def evaluate_solvency(self) -> None:
         total_assets = self.reserves + self.loans
         risk_weighted_assets = self.loans * BANK_RISK_WEIGHTED_ASSETS_MULTIPLIER  # Assume some risk weighting for simplicity
         capital_ratio = self.equity / risk_weighted_assets if risk_weighted_assets > 0 else 0
@@ -108,26 +114,26 @@ class Bank(Agent):
     #                 self.reserves -= loan.amount  # Loaning reduces reserves
     #                 logger.info(f"Bank {self.unique_id} approved loan of {loan.amount}.")
 
-    def approve_loan(self, loan):
+    def approve_loan(self, loan) -> bool:
         # Simple condition to approve a loan
         if self.reserves > 10 and self.solvent:
             return True
         return False
     
-    def pay_dividends(self):
+    def pay_dividends(self) -> None:
         # Pay dividends if bank has excess equity
         if self.equity > 150:
             dividend = self.equity - 150
             self.equity -= dividend
             logger.info(f"Bank {self.unique_id} paid dividend of {dividend}.")
     
-    def handle_bankruptcy(self):
+    def handle_bankruptcy(self) -> None:
         if self.bankrupted:
             logger.info(f"Bank {self.unique_id} has gone bankrupt!")
             # Liquidate the bank and recover deposits or default loans
             self.liquidate()
 
-    def liquidate(self):
+    def liquidate(self) -> None:
         # Handle liquidation logic
         logger.info(f"Bank {self.unique_id} is liquidating its assets.")
         self.loan_book.clear()
@@ -137,29 +143,29 @@ class Bank(Agent):
         self.reserves = 0
         self.bankrupted = True
 
-    def get_safety_score(self):
+    def get_safety_score(self) -> float:
         # Calculate safety score based on reserves, deposits, and loans
         total_assets = self.reserves + self.loans
         risk_weighted_assets = self.loans * 0.5  # Assume some risk weighting for simplicity
         capital_ratio = self.equity / risk_weighted_assets if risk_weighted_assets > 0 else 0
         return capital_ratio
     
-    def calculate_total_assets(self):
+    def calculate_total_assets(self) -> float:
         self.total_assets = self.bank_reserves + self.bank_loans
 
-    def calculate_leverage_ratio(self):
+    def calculate_leverage_ratio(self) -> float:
         self.leverage_ratio = self.equity / self.total_assets if self.total_assets !=0 else 0
 
-    def calculate_capital_ratio(self):
+    def calculate_capital_ratio(self) -> float:
         self.capital_ratio = self.equity / self.rwassets if self.rwassets !=0 else 0
 
-    def calculate_reserve_ratio(self):
+    def calculate_reserve_ratio(self) -> float:
         self.reserves_ratio = self.bank_reserves / self.bank_deposits if self.bank_deposits !=0 else 0
 
-    def calculate_reserve(self):
+    def calculate_reserve(self) -> None:
         self.bank_reserves = self.bank_reserves + self.net_deposit_flow
 
-    def calculate_bank_deposits(self):
+    def calculate_bank_deposits(self) -> None:
         self.bank_deposits = self.bank_deposits + self.net_deposit_flow
 
 

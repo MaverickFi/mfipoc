@@ -93,6 +93,13 @@ if __name__ == "__main__":
         return df
 
     def read_csv_depositor_data_multiple_banks(filename:str):
+        """
+        Reads the CSV file at filename and returns a generator object of pandas dataframes.
+        Each dataframe contains data for a unique bank.
+
+        Returns:
+            generator object: A generator object of pandas dataframes.
+        """
         df = pd.read_csv(filename)
         # make unique dfs's based on number of unique categorical vals in  'bank_id' column
         unique_bank_ids = df['bank_id'].unique()

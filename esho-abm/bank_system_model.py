@@ -4,7 +4,7 @@ from mesa.space import MultiGrid
 from mesa.model import Model
 from agents.bank_agent import Bank
 from agents.depositor_agent import Depositor
-from agents.depositor_csv_agent import DepositorCSV
+from agents.depositor_csv_agent import DepositorCSV, DepositorType
 # from agents.loan_agent import Loan
 from agent_resources.IR import *
 from mesa.datacollection import DataCollector
@@ -87,7 +87,7 @@ class BankSystemModel(Model):
                     depositor.bank = self.bank
                     self.bank.depositors.append(depositor)
                     logger.info(f"Depositor {depositor.unique_id} created in bank {self.bank.unique_id}")
-
+            
             elif self.config['model']['number_of_depositors'] == 'csv':
                 for i in range(self.num_depositors):
                     depositor = DepositorCSV(i + self.num_banks, self, depositor_data.iloc[i])
@@ -101,14 +101,10 @@ class BankSystemModel(Model):
                 raise ValueError("Invalid number of depositors. Please specify 'csv' or an integer.")
 
 
-            # # create loans
-            # for i in range(self.num_loans):
-            #     loan = Loan(i + self.num_banks + self.num_depositors, self, amount=self.random.randint(config['loan_agent']['loan_amount_min'], config['loan_agent']['loan_amount_max']))
-            #     self.schedule.add(loan)
-            #     self.bank.loans.append(loan)
-            #     logger.info(f"Loan {loan.unique_id} created in bank {self.bank.unique_id}")
+           
         else:
             self.setup_multiple_banks(bank_count=self.num_banks, depositor_data=depositor_data) # default is 2
+            self.setup_mfts()
 
 
         # TODO Fix this. 
@@ -120,7 +116,13 @@ class BankSystemModel(Model):
             model_reporters={"BankTotal Deposits": self.bank_get_total_deposits, 
                             }
         )
-        
+    
+
+    def setup_mfts(self):
+        for i in range(self.num_banks):
+            mft = MFT(i, self)
+            self.schedule.add(mft)
+            self.mfts.append(mft)
 
     def compute_mean_withdrawal_rate(self):
         alpha = 0.1 # Sensitivity to interest rate changes
@@ -145,39 +147,59 @@ class BankSystemModel(Model):
         self.banks = []
         for i in range(bank_count):
             bank = Bank(i, self)
-            self.schedule.add(bank)
             bank.depositors = []  # Initialize depositors list
+            self.schedule.add(bank)
             self.banks.append(bank)
             logger.info(f"Bank {bank.unique_id} created")
         
-        # Create depositor agents
-        if self.config['model']['number_of_depositors'] != 'csv':
-            for i in range(self.num_depositors):
-                depositor = Depositor(i + self.num_banks, self)
-                self.schedule.add(depositor)
-                # Assign depositor to a bank (round-robin or other logic)
-                bank = self.banks[i % bank_count]
-                depositor.bank = bank
-                bank.depositors.append(depositor)
-                logger.info(f"Depositor {depositor.unique_id} created in bank {bank.unique_id}")
+        # # Create depositor agents
+        # if self.config['model']['number_of_depositors'] != 'csv':
+        #     for i in range(self.num_depositors):
+        #         depositor = Depositor(i + self.num_banks, self)
+        #         self.schedule.add(depositor)
+        #         # Assign depositor to a bank (round-robin or other logic)
+        #         bank = self.banks[i % bank_count]
+        #         depositor.bank = bank
+        #         bank.depositors.append(depositor)
+        #         logger.info(f"Depositor {depositor.unique_id} created in bank {bank.unique_id}")
         
-        elif self.config['model']['number_of_depositors'] == 'csv' and isinstance(depositor_data, list):
+        if self.config['model']['number_of_depositors'] == 'csv' and isinstance(depositor_data, list):
             bank_map = {bank.unique_id: bank for bank in self.banks}  # Create a mapping of banks by ID
+            logger.info(f"Setting up banks from CSV. Bank map: {bank_map}.")
+            logger.info(f"Length of depositor data: {len(depositor_data)}.")
             for df in depositor_data:
-                for i in range(len(df)):
-                    depositor = DepositorCSV(i + self.num_banks, self, df.iloc[i])
-                    self.schedule.add(depositor)
-                    # Assign depositor to appropriate bank by bank_id
-                    bank = bank_map.get(df.iloc[i]['bank_id'])
-                    if bank:
-                        depositor.bank = bank
-                        bank.depositors.append(depositor)
-                        logger.info(f"Depositor {depositor.unique_id} created in bank {depositor.bank.unique_id}")
-                    else:
-                        logger.warning(f"Bank ID {df.iloc[i]['bank_id']} not found for Depositor {depositor.unique_id}")
+                for i, row in df.iterrows():
+                    logger.info(f"Depositor raw data: {row}.")
+                    try:
+                        depositor = DepositorCSV(i + self.num_banks, self, depositor_raw_data=row)
+                        self.schedule.add(depositor)
+                        logger.info(f"Depositor {depositor.unique_id} created and added to schedule.")
+                        
+                        # Assign depositor to appropriate bank by bank_id
+                        bank = bank_map.get(row['bank_id'])
+                        if bank:
+                            depositor.bank = bank
+                            bank.depositors.append(depositor)
+                            logger.info(f"Depositor {depositor.unique_id} created in Bank {depositor.bank.unique_id}")
+                        else:
+                            raise KeyError(f"Bank ID {row['bank_id']} not found for Depositor {depositor.unique_id}")
+                    except Exception as e:
+                        logger.warning(f"Depositor {i + self.num_banks} not created. Error: {e}")
+        
+        
+        calc_depositors = [len(bank.depositors) for bank in self.banks]
+        sum_depositors = sum(calc_depositors)
+        logger.info(f"Bank setup complete. Number of banks: {len(self.banks)}. Number of depositors: {sum_depositors}.")
+        logger.info(f"Depositors per bank: {calc_depositors}.")
+        logger.info(f"Length of schedule: {len(self.schedule.agents)}.")
+        # print uniqueid, name, bank for all depositors 
+        logger.info("DepositorCSV agents in schedule: ")
+        for depositor in self.schedule.agents:
+            if isinstance(depositor, DepositorCSV):
+                logger.info(f"DepositorCSV {depositor.unique_id} in Bank {depositor.bank.unique_id}")
 
 
-    def get_bank_by_id(self, bank_id:int):
+    def get_bank_by_id(self, bank_id:int) -> Bank|None:
         for agent in self.schedule.agents:
             if isinstance(agent, Bank) and agent.unique_id == bank_id:
                 return agent
@@ -326,3 +348,18 @@ class BankSystemModel(Model):
     #                         bank.depositors.append(depositor)
     #                         logger.info(f"Depositor {depositor.unique_id} created in bank {depositor.bank.unique_id}")
                 
+
+
+
+class MFT:
+    def __init__(self, unique_id, model):
+        self.unique_id = unique_id
+        self.model = model
+        self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.model.num_periods)
+        self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
+        self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
+        self.mft_deposit_level = self.model.config['mft_system']['mft_agg_deposit_level']
+        self.mft_interest_rate = self.model.config['mft_system']['interest_rate']
+        self.mft_withdrawal_rate = self.model.config['mft_system']['withdrawal_rate']
+        self.mean_withdrawal_rate = self.model.compute_mean_withdrawal_rate()
+        logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
