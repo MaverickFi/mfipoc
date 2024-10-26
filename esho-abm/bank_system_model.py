@@ -23,31 +23,7 @@ logger = logging.getLogger(__name__)
 
 date_str = str(datetime.today())
 
-# def read_csv_depositor_data(filename:str):
-#     """
-#     Reads the CSV file at filename and returns a pandas dataframe.
 
-#     Returns:
-#         df (pandas.DataFrame): A dataframe containing the data from the CSV file.
-#     """
-#     df = pd.read_csv(filename)
-#     return df
-
-# def read_csv_depositor_data_multiple_banks(filename:str):
-#     df = pd.read_csv(filename)
-#     # make unique dfs's based on number of unique categorical vals in  'bank_id' column
-#     unique_bank_ids = df['bank_id'].unique()
-#     for bank_id in unique_bank_ids:
-#         df_bank = df[df['bank_id'] == bank_id]
-#         yield df_bank
-#     logger.info(f"Created {len(unique_bank_ids)} unique dataframes from {filename}")
-#     logger.info(f"Unique bank ids: {unique_bank_ids}")
-#     logger.info(f"df_bank.head(): {df_bank.head()}")
-
-# if config['model']['number_of_banks'] == 1:
-#     depositor_data = read_csv_depositor_data('data/train_sample.csv')
-# else:
-#     depositor_data_multiple_banks = read_csv_depositor_data_multiple_banks('data/train_sample_multiple_banks.csv')
 
 class BankSystemModel(Model):
     def __init__(self, config, depositor_data:list[pd.DataFrame]| pd.DataFrame):
@@ -119,10 +95,59 @@ class BankSystemModel(Model):
     
 
     def setup_mfts(self):
-        for i in range(self.num_banks):
+        # self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.num_periods)
+        # self.base_interest_rate = self.config['exogenous']['interest_rate_static']
+        # self.base_deposit_level = self.config['bank_agent']['deposit_level']
+        # self.mft_deposit_level = self.config['mft_system']['mft_agg_deposit_level']
+        # self.mft_interest_rate = self.config['mft_system']['interest_rate']
+        # self.mft_withdrawal_rate = self.config['mft_system']['withdrawal_rate']
+        # self.mean_withdrawal_rate = self.compute_mean_withdrawal_rate()
+        # for i in range(self.num_banks):
+        #     mft = MFT(i, self)
+        #     self.schedule.add(mft)
+        #     self.mfts.append(mft)
+
+        class MFT:
+            def __init__(self, model):
+                # self.unique_id = unique_id
+                self.model = model
+                self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.model.num_periods)
+                self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
+                self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
+                self.mft_deposit_level = self.model.config['mft_system']['mft_agg_deposit_level']
+                self.mft_interest_rate = self.model.config['mft_system']['interest_rate']
+                self.mft_withdrawal_rate = self.model.config['mft_system']['withdrawal_rate']
+                self.mean_withdrawal_rate = self.model.compute_mean_withdrawal_rate()
+                logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
+
+        mft_definition = {
+            'CONSERVATIVE_SAVER': {
+                'mft_deposit_level': 1000000,
+                'mft_interest_rate': 0.03,
+                'mft_withdrawal_rate': 0.02
+            },
+            'RATE_CHASER': {
+                'mft_deposit_level': 2000000,
+                'mft_interest_rate': 0.05,
+                'mft_withdrawal_rate': 0.03
+            },
+            'CASUAL_DEPOSITOR': {
+                'mft_deposit_level': 500000,
+                'mft_interest_rate': 0.02,
+                'mft_withdrawal_rate': 0.01
+            }
+        }
+        
+        # make mft from dictionary vals and DepositorType
+        for i in range(len(DepositorType)):
             mft = MFT(i, self)
-            self.schedule.add(mft)
+            # self.schedule.add(mft)
             self.mfts.append(mft)
+            logger.info(f"MFT {mft.unique_id} created")
+
+
+
+
 
     def compute_mean_withdrawal_rate(self):
         alpha = 0.1 # Sensitivity to interest rate changes
