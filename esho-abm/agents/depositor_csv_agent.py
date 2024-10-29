@@ -99,8 +99,12 @@ class DepositorCSV(Agent):
     def connect_mft_for_depositor_type(self):
         if self.depositor_type == DepositorType.CONSERVATIVE_SAVER:
             self.mft = self.model.mfts[0]
+        elif self.depositor_type == DepositorType.RATE_CHASER:
+            self.mft = self.model.mfts[1]
         else:
-            self.mft = None
+            self.mft = self.model.mfts[2]
+        logger.info(f"Depositor {self.unique_id} connected to MFT {self.mft.unique_id}.")
+
 
 
     def assign_depositor_type(self):
@@ -115,14 +119,22 @@ class DepositorCSV(Agent):
         TODO: Add more sophisticated logic for assigning depositor types.
 
         """
-        if self.age > 50 and self.financial_literacy > 0.7 and self.advisory_use > 0.5:
+        if self.financial_literacy < 0.5 and self.advisory_use < 0.5:
             self.depositor_type = DepositorType.CONSERVATIVE_SAVER
-        elif self.income > 50000 and self.financial_literacy > 0.5 and self.duration < 12:
+        elif self.financial_literacy > 0.5 and self.advisory_use > 0.5:
             self.depositor_type = DepositorType.RATE_CHASER
-        else:
+        elif self.financial_literacy < 0.5 and self.advisory_use < 0.5:
             self.depositor_type = DepositorType.CASUAL_DEPOSITOR
 
+        # if self.age > 50 and self.financial_literacy < 0.5 and self.advisory_use < 0.5:
+        #     self.depositor_type = DepositorType.CONSERVATIVE_SAVER
+        # elif self.income > 50000 and self.financial_literacy > 0.5 and self.duration < 12:
+        #     self.depositor_type = DepositorType.RATE_CHASER
+        # elif self.age
+        #     self.depositor_type = DepositorType.CASUAL_DEPOSITOR
+
         logger.info(f"Depositor {self.unique_id} assigned type: {self.depositor_type}")
+        logger.info(f"Depositor {self.unique_id} financial literacy: {self.financial_literacy}, advisory use: {self.advisory_use}")
 
 
     def set_up_bdi(self):

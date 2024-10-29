@@ -37,3 +37,24 @@ DEPOSITOR_FINANCIAL_LITERACY_EDUCATION_WEIGHT = 0.2
 DEPOSITOR_FINANCIAL_ADVISORY_USE_AGE_WEIGHT = 0.4
 DEPOSITOR_FINANCIAL_ADVISORY_USE_INCOME_WEIGHT = 0.3
 DEPOSITOR_FINANCIAL_ADVISORY_USE_EDUCATION_WEIGHT = 0.3
+
+INTEREST_RATE_REGIME_MEAN_1 = 0.05
+INTEREST_RATE_REGIME_MEAN_2 = 0.1
+
+MFT_DEFINITION = {
+    'CONSERVATIVE_SAVER': {
+        'mft_deposit_level': 1000000,
+        'mft_interest_rate': 0.03,
+        'mft_withdrawal_rate': 0.02
+    },
+    'RATE_CHASER': {
+        'mft_deposit_level': 2000000,
+        'mft_interest_rate': 0.05,
+        'mft_withdrawal_rate': 0.03
+    },
+    'CASUAL_DEPOSITOR': {
+        'mft_deposit_level': 500000,
+        'mft_interest_rate': 0.02,
+        'mft_withdrawal_rate': 0.01
+    }
+    }
