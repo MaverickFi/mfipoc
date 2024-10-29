@@ -27,8 +27,11 @@ jobs:
           python -m venv venv
           source venv/bin/activate
       
+      - name: Install poetry
+        run: pip install poetry
+        
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: poetry install
         
       - name: Run tests
         run: pytest  
