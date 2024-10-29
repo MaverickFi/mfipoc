@@ -7,6 +7,9 @@ from agents.depositor_agent import Depositor
 from agents.depositor_csv_agent import DepositorCSV, DepositorType
 # from agents.loan_agent import Loan
 from agent_resources.IR import *
+from agent_resources.mft import MFT
+
+
 from mesa.datacollection import DataCollector
 import logging
 from datetime import datetime
@@ -107,45 +110,17 @@ class BankSystemModel(Model):
         #     self.schedule.add(mft)
         #     self.mfts.append(mft)
 
-        class MFT:
-            def __init__(self, model):
-                # self.unique_id = unique_id
-                self.model = model
-                self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.model.num_periods)
-                self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
-                self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
-                self.mft_deposit_level = self.model.config['mft_system']['mft_agg_deposit_level']
-                self.mft_interest_rate = self.model.config['mft_system']['interest_rate']
-                self.mft_withdrawal_rate = self.model.config['mft_system']['withdrawal_rate']
-                self.mean_withdrawal_rate = self.model.compute_mean_withdrawal_rate()
-                logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
 
-        mft_definition = {
-            'CONSERVATIVE_SAVER': {
-                'mft_deposit_level': 1000000,
-                'mft_interest_rate': 0.03,
-                'mft_withdrawal_rate': 0.02
-            },
-            'RATE_CHASER': {
-                'mft_deposit_level': 2000000,
-                'mft_interest_rate': 0.05,
-                'mft_withdrawal_rate': 0.03
-            },
-            'CASUAL_DEPOSITOR': {
-                'mft_deposit_level': 500000,
-                'mft_interest_rate': 0.02,
-                'mft_withdrawal_rate': 0.01
-            }
-        }
-        
-        # make mft from dictionary vals and DepositorType
-        for i in range(len(DepositorType)):
-            mft = MFT(i, self)
+        # make mfts from dictionary vals in constants.py
+        logger.info("Setting up MFTs")
+        for i in range(4):
+            print(f"Testing MFT setup{i}")
+        for i in range(4):
+            logger.info(f"Setting up MFT {i}. DepositorType: {DepositorType(i)}.")
+            mft = MFT(i, self, DepositorType(i))
             # self.schedule.add(mft)
             self.mfts.append(mft)
             logger.info(f"MFT {mft.unique_id} created")
-
-
 
 
 
@@ -297,6 +272,8 @@ class BankSystemModel(Model):
         else:
             raise ValueError("Invalid format. Please specify 'csv' or 'json'.")
 
+
+
     
     # def get_total_reserves(self) -> int:
     #     total_reserves = 0
@@ -376,15 +353,15 @@ class BankSystemModel(Model):
 
 
 
-class MFT:
-    def __init__(self, unique_id, model):
-        self.unique_id = unique_id
-        self.model = model
-        self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.model.num_periods)
-        self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
-        self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
-        self.mft_deposit_level = self.model.config['mft_system']['mft_agg_deposit_level']
-        self.mft_interest_rate = self.model.config['mft_system']['interest_rate']
-        self.mft_withdrawal_rate = self.model.config['mft_system']['withdrawal_rate']
-        self.mean_withdrawal_rate = self.model.compute_mean_withdrawal_rate()
-        logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
+# class MFT:
+#     def __init__(self, unique_id, model):
+#         self.unique_id = unique_id
+#         self.model = model
+#         self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.model.num_periods)
+#         self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
+#         self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
+#         self.mft_deposit_level = self.model.config['mft_system']['mft_agg_deposit_level']
+#         self.mft_interest_rate = self.model.config['mft_system']['interest_rate']
+#         self.mft_withdrawal_rate = self.model.config['mft_system']['withdrawal_rate']
+#         self.mean_withdrawal_rate = self.model.compute_mean_withdrawal_rate()
+#         logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
