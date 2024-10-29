@@ -17,6 +17,12 @@ ipykernel = "^6.29.5"
 tornado = "6.1"
 pytest = "^8.3.3"
 
+[tool.poetry.optional-dependencies]
+test = [
+    "pytest",
+    "pandas",
+    # ... other test dependencies ...
+]
 
 [build-system]
 requires = ["poetry-core"]
