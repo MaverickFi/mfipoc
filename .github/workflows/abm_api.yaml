@@ -28,9 +28,6 @@ jobs:
       - name: Install dependencies
         run: poetry install --with test
 
-      - name: Install test dependencies
-        run: poetry install --with test
-
       - name: Install pytest
         run: pip install pytest
         
