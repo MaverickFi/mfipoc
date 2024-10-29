@@ -22,19 +22,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Create and start virtual environment, using poetry. Dockerfile?
-        run: |
-          python -m venv venv
-          source venv/bin/activate
-      
-      - name: Install poetry
+      - name: Install Poetry
         run: pip install poetry
 
-      - name: Update poetry lock file
-        run: poetry lock --no-update
-        
       - name: Install dependencies
-        run: poetry install
+        run: poetry install --with test
 
       - name: Install test dependencies
         run: poetry install --with test
