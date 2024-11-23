@@ -254,50 +254,50 @@ class DepositorCSV(Agent):
             logger.info(f"Depositor {self.unique_id} deposited {deposit_amount}")
         
 
-    def decide_period_actions(self):
-        # Update beliefs based on current market conditions
-        if self.model.num_banks == 1:
-            self.update_bdi_beliefs_single_bank()
-        else:
-            self.update_bdi_beliefs_multiple()
-        # self.current_deposit_amount = self.bdi.intentions['deposit_amount'] 
-        # self.current_withdraw_amount = self.bdi.intentions['withdraw_amount']
+    # def decide_period_actions(self):
+    #     # Update beliefs based on current market conditions
+    #     if self.model.num_banks == 1:
+    #         self.update_bdi_beliefs_single_bank()
+    #     else:
+    #         self.update_bdi_beliefs_multiple()
+    #     # self.current_deposit_amount = self.bdi.intentions['deposit_amount'] 
+    #     # self.current_withdraw_amount = self.bdi.intentions['withdraw_amount']
         
-        # Get action from BDI module
-        intentions = self.bdi.get_action()
-        logger.info(f"Depositor {self.unique_id} intentions: {intentions}")
+    #     # Get action from BDI module
+    #     intentions = self.bdi.get_action()
+    #     logger.info(f"Depositor {self.unique_id} intentions: {intentions}")
 
-        # Execute actions based on intentions
-        if intentions['withdraw_amount'] > 0:
-            self.withdraw(intentions['withdraw_amount'])
-            logger.info(f"Depositor {self.unique_id} withdrew {intentions['withdraw_amount']}")
-        elif intentions['deposit_amount'] > 0:
-            self.deposit(intentions['deposit_amount'])
-            logger.info(f"Depositor {self.unique_id} deposited {intentions['deposit_amount']}")
-        else:
-            logger.info(f"Depositor {self.unique_id} has no intentions")
+    #     # Execute actions based on intentions
+    #     if intentions['withdraw_amount'] > 0:
+    #         self.withdraw(intentions['withdraw_amount'])
+    #         logger.info(f"Depositor {self.unique_id} withdrew {intentions['withdraw_amount']}")
+    #     elif intentions['deposit_amount'] > 0:
+    #         self.deposit(intentions['deposit_amount'])
+    #         logger.info(f"Depositor {self.unique_id} deposited {intentions['deposit_amount']}")
+    #     else:
+    #         logger.info(f"Depositor {self.unique_id} has no intentions")
 
-        logger.info(f"Depositor {self.unique_id} period actions decided.")
+    #     logger.info(f"Depositor {self.unique_id} period actions decided.")
 
-    def update_bdi_beliefs_single_bank(self):
-        new_beliefs = {
-            # 'interest_rates': {bank.unique_id: bank.interest_rate for bank in self.model.schedule.agents if isinstance(bank, Bank)},
-            # 'market_stability': self.model.get_market_stability() # linked to loan existence.
-            'interest_rate': self.model.bank.interest_rate_horizon[self.model.current_period]
-        }
-        self.bdi.update_beliefs(new_beliefs)
-        logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")  
+    # def update_bdi_beliefs_single_bank(self):
+    #     new_beliefs = {
+    #         # 'interest_rates': {bank.unique_id: bank.interest_rate for bank in self.model.schedule.agents if isinstance(bank, Bank)},
+    #         # 'market_stability': self.model.get_market_stability() # linked to loan existence.
+    #         'interest_rate': self.model.bank.interest_rate_horizon[self.model.current_period]
+    #     }
+    #     self.bdi.update_beliefs(new_beliefs)
+    #     logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")  
 
 
 
-    def update_bdi_beliefs_multiple(self):
-        new_beliefs = {
-            'bank_safety': {bank.unique_id: bank.get_safety_score() for bank in self.model.schedule.agents if isinstance(bank, Bank)},
-            'interest_rates': {bank.unique_id: bank.current_interest_rate for bank in self.model.schedule.agents if isinstance(bank, Bank)},
-            # 'market_stability': self.model.get_market_stability() # linked to loan existence.
-        }
-        self.bdi.update_beliefs(new_beliefs)
-        logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")
+    # def update_bdi_beliefs_multiple(self):
+    #     new_beliefs = {
+    #         'bank_safety': {bank.unique_id: bank.get_safety_score() for bank in self.model.schedule.agents if isinstance(bank, Bank)},
+    #         'interest_rates': {bank.unique_id: bank.current_interest_rate for bank in self.model.schedule.agents if isinstance(bank, Bank)},
+    #         # 'market_stability': self.model.get_market_stability() # linked to loan existence.
+    #     }
+    #     self.bdi.update_beliefs(new_beliefs)
+    #     logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")
 
 
     

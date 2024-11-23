@@ -45,16 +45,19 @@ MFT_DEFINITION = {
     'CONSERVATIVE_SAVER': {
         'mft_deposit_level': 1000000,
         'mft_interest_rate': 0.03,
-        'mft_withdrawal_rate': 0.02
+        'mft_withdrawal_rate': 0.02,
+        'mft_agg_deposit_level': 1000000
     },
     'RATE_CHASER': {
         'mft_deposit_level': 2000000,
         'mft_interest_rate': 0.05,
-        'mft_withdrawal_rate': 0.03
+        'mft_withdrawal_rate': 0.03,
+        'mft_agg_deposit_level': 1000000
     },
     'CASUAL_DEPOSITOR': {
         'mft_deposit_level': 500000,
         'mft_interest_rate': 0.02,
-        'mft_withdrawal_rate': 0.01
+        'mft_withdrawal_rate': 0.01,
+        'mft_agg_deposit_level': 1000000
     }
     }

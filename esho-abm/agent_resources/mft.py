@@ -17,19 +17,31 @@ class MFT:
         self.model = model
         # self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.model.num_periods)
         # self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
-
-        self.base_interest_rate = MFT_DEFINITION[DepositorType]['mft_interest_rate']
-        self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
-        self.mft_deposit_level = self.model.config['mft_system']['mft_agg_deposit_level']
+        self.mft_type = DepositorType #value
+        self.plain_mft_type = str(DepositorType).split(':')[0]
+        self.plain_mft_type = str(self.plain_mft_type).split('.')[1].upper()
+        logger.info(self.plain_mft_type)
+        self.base_interest_rate = MFT_DEFINITION[self.plain_mft_type]['mft_interest_rate']
+        self.base_deposit_level = MFT_DEFINITION[self.plain_mft_type]['mft_deposit_level']
+        self.mft_deposit_level = MFT_DEFINITION[self.plain_mft_type]['mft_deposit_level']
         self.mft_interest_rate = self.model.config['mft_system']['interest_rate']
-        self.mft_withdrawal_rate = self.model.config['mft_system']['withdrawal_rate']
+        self.mft_withdrawal_rate = MFT_DEFINITION[self.plain_mft_type]['mft_withdrawal_rate']
         self.mean_withdrawal_rate = self.model.compute_mean_withdrawal_rate()
-        self.mean_field_name = 'MFT' + str(DepositorType) + '_mean_withdrawal_rate'
+        self.mean_field_name = 'MFT' + self.plain_mft_type + '_mean_withdrawal_rate'
 
         # self.mean_field_name = 'MFT' + str(number) + '_mean_withdrawal_rate'
         # self.model.datacollector.model_vars[self.mean_field_name] = self.mean_withdrawal_rate
         logger.info(f"MFT {self.mean_field_name} created. Mean withdrawal rate: {self.mean_withdrawal_rate}.")
-
     
-        
+    def __str__(self):
+        return str(self.mft_type)
+
+    # def update(self):
+    #     """
+    #     Update the MFT object.
+    #     """
+    #     self.mean_withdrawal_rate = self.model.compute_mean_withdrawal_rate()
+    #     self.model.datacollector.model_vars[self.mean_field_name] = self.mean_withdrawal_rate
+    #     logger.info(f"MFT {self.mean_field_name} updated. Mean withdrawal rate: {self.mean_withdrawal_rate}.")
+    
 

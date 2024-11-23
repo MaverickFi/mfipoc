@@ -50,6 +50,9 @@ class BankSystemModel(Model):
         self.mft_interest_rate = self.config['mft_system']['interest_rate']
         self.mft_withdrawal_rate = self.config['mft_system']['withdrawal_rate']
         self.mean_withdrawal_rate = self.compute_mean_withdrawal_rate()
+
+        # //multiple mfts
+        self.mfts = []
         logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
 
         if self.num_banks == 1:
@@ -113,14 +116,15 @@ class BankSystemModel(Model):
 
         # make mfts from dictionary vals in constants.py
         logger.info("Setting up MFTs")
-        for i in range(4):
-            print(f"Testing MFT setup{i}")
-        for i in range(4):
+        for i in range(1,4):
+            print(f"Testing MFT setup {i}")
+        for i in range(1,4):
             logger.info(f"Setting up MFT {i}. DepositorType: {DepositorType(i)}.")
-            mft = MFT(i, self, DepositorType(i))
+            # mft = MFT(i, self, DepositorType(i))
+            mft = MFT(self, DepositorType(i))
             # self.schedule.add(mft)
             self.mfts.append(mft)
-            logger.info(f"MFT {mft.unique_id} created")
+            logger.info(f"MFT {mft.plain_mft_type} created. Mean withdrawal rate: {mft.mean_withdrawal_rate}.")
 
 
 
@@ -145,7 +149,7 @@ class BankSystemModel(Model):
             depositor_data (list[pd.DataFrame], optional): Data for depositors, when loaded from CSV. Defaults to None.
         """
         self.banks = []
-        for i in range(bank_count):
+        for i in range(1,bank_count):
             bank = Bank(i, self)
             bank.depositors = []  # Initialize depositors list
             self.schedule.add(bank)
@@ -272,96 +276,3 @@ class BankSystemModel(Model):
         else:
             raise ValueError("Invalid format. Please specify 'csv' or 'json'.")
 
-
-
-    
-    # def get_total_reserves(self) -> int:
-    #     total_reserves = 0
-    #     for agent in self.schedule.agents:
-    #         if isinstance(agent, Depositor):
-    #             total_reserves += agent.current_deposit_amount
-    #     return total_reserves
-    
-    # def get_total_loans(self) -> int:
-    #     total_loans = 0
-    #     if self.num_banks == 1:
-    #         # Use the loan.outstanding_balance instead of loan.amount?
-    #         # for loan in self.bank.loans:
-    #         #     total_loans += loan.outstanding_balance
-    #         total_loans = self.bank.loans
-    #     else:
-    #         # TODO: Work later to self.bank.loans
-    #         for bank in self.schedule.agents:
-    #             if isinstance(bank, Bank):
-    #                 total_loans += bank.loans
-    #     return total_loans
-
-    # def get_market_stability(self) -> float:
-    #     total_deposits = self.get_total_deposits()
-    #     total_loans = self.get_total_loans()
-        
-    #     # Add a check to prevent division by zero
-    #     if total_loans == 0:
-    #         return 1.0  # Or another appropriate value for maximum stability
-        
-    #     return total_deposits / total_loans
-
-
-            
-
-        # # Create loans
-        # self.loans = []
-        # for i in range(self.num_loans):
-        #     loan = Loan(i + self.num_banks + self.num_depositors, self, amount=self.random.randint(config['loan_agent']['loan_amount_min'], config['loan_agent']['loan_amount_max']))
-        #     self.schedule.add(loan)
-        #     self.loans.append(loan)
-        #     logger.info(f"Loan {loan.unique_id} created at {loan.pos}")
-
-    
-    # def setup_multiple_banks(self, bank_count:int, depositor_data:list[pd.DataFrame]):
-    #     banks = []
-    #     for i in range(bank_count):
-    #         bank = Bank(i, self)
-    #         self.schedule.add(bank)
-    #         banks.append(bank)  # Keep track of banks
-    #         logger.info(f"Bank {bank.unique_id} created")
-        
-    #     # create depositor agents
-    #     if self.config['model']['number_of_depositors'] != 'csv':
-    #         for i in range(self.num_depositors):
-    #             depositor = Depositor(i + self.num_banks, self)
-    #             self.schedule.add(depositor)
-    #             # Assign depositor to a bank (e.g., round-robin or other logic)
-    #             bank = banks[i % bank_count]
-    #             depositor.bank = bank
-    #             bank.depositors.append(depositor)
-    #             logger.info(f"Depositor {depositor.unique_id} created in bank {bank.unique_id}")
-        
-    #     elif self.config['model']['number_of_depositors'] == 'csv':
-    #         if isinstance(depositor_data, list):
-    #             for df in depositor_data:
-    #                 for i in range(len(df)):
-    #                     depositor = DepositorCSV(i + self.num_banks, self, df.iloc[i])
-    #                     self.schedule.add(depositor)
-    #                     # assign depositor to appropriate bank by bank_id
-    #                     bank = self.get_bank_by_id(df.iloc[i]['bank_id'])
-    #                     if bank:
-    #                         depositor.bank = bank
-    #                         bank.depositors.append(depositor)
-    #                         logger.info(f"Depositor {depositor.unique_id} created in bank {depositor.bank.unique_id}")
-                
-
-
-
-# class MFT:
-#     def __init__(self, unique_id, model):
-#         self.unique_id = unique_id
-#         self.model = model
-#         self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.model.num_periods)
-#         self.base_interest_rate = self.model.config['exogenous']['interest_rate_static']
-#         self.base_deposit_level = self.model.config['bank_agent']['deposit_level']
-#         self.mft_deposit_level = self.model.config['mft_system']['mft_agg_deposit_level']
-#         self.mft_interest_rate = self.model.config['mft_system']['interest_rate']
-#         self.mft_withdrawal_rate = self.model.config['mft_system']['withdrawal_rate']
-#         self.mean_withdrawal_rate = self.model.compute_mean_withdrawal_rate()
-#         logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
