@@ -34,6 +34,7 @@ deposit_level = 10000000
 mft_agg_deposit_level = 10000000
 interest_rate = 0.05
 withdrawal_rate = 0.02
+mft_conservative_w_r = 
 
 
 [depositor_agent]
