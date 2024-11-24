@@ -63,10 +63,12 @@ class Bank(Agent):
     
     def step(self) -> None:
         if self.solvent:
-            self.evaluate_solvency()
-            self.evaluate_liquidity()
+            # self.evaluate_solvency()
+            # self.evaluate_liquidity()
             # self.make_loans() # TODO:loans not done,
-            self.pay_dividends()
+            # self.pay_dividends()
+            logger.info(f"Bank {self.unique_id} is solvent.")
+            logger.info(f"Bank {self.unique_id} has reserves of {self.reserves}.")
         else:
             self.handle_bankruptcy()
 

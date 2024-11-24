@@ -51,8 +51,9 @@ class BankSystemModel(Model):
         self.mft_withdrawal_rate = self.config['mft_system']['withdrawal_rate']
         self.mean_withdrawal_rate = self.compute_mean_withdrawal_rate()
 
-        # //multiple mfts
+        # multiple mfts for different types of depositors.
         self.mfts = []
+        self.setup_mfts()
         logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
 
         if self.num_banks == 1:
@@ -86,7 +87,8 @@ class BankSystemModel(Model):
            
         else:
             self.setup_multiple_banks(bank_count=self.num_banks, depositor_data=depositor_data) # default is 2
-            self.setup_mfts()
+        
+        
 
 
         # TODO Fix this. 
@@ -95,34 +97,17 @@ class BankSystemModel(Model):
                             }
         )   
         self.dc_banks = DataCollector(
-            model_reporters={"BankTotal Deposits": self.bank_get_total_deposits, 
+            model_reporters={"BankTotalReserves": self.bank_get_total_reserves, 
                             }
         )
     
 
     def setup_mfts(self):
-        # self.risk_free_rate_mechanism = RiskFreeRateMechanism(self.num_periods)
-        # self.base_interest_rate = self.config['exogenous']['interest_rate_static']
-        # self.base_deposit_level = self.config['bank_agent']['deposit_level']
-        # self.mft_deposit_level = self.config['mft_system']['mft_agg_deposit_level']
-        # self.mft_interest_rate = self.config['mft_system']['interest_rate']
-        # self.mft_withdrawal_rate = self.config['mft_system']['withdrawal_rate']
-        # self.mean_withdrawal_rate = self.compute_mean_withdrawal_rate()
-        # for i in range(self.num_banks):
-        #     mft = MFT(i, self)
-        #     self.schedule.add(mft)
-        #     self.mfts.append(mft)
-
-
         # make mfts from dictionary vals in constants.py
         logger.info("Setting up MFTs")
         for i in range(1,4):
-            print(f"Testing MFT setup {i}")
-        for i in range(1,4):
             logger.info(f"Setting up MFT {i}. DepositorType: {DepositorType(i)}.")
-            # mft = MFT(i, self, DepositorType(i))
             mft = MFT(self, DepositorType(i))
-            # self.schedule.add(mft)
             self.mfts.append(mft)
             logger.info(f"MFT {mft.plain_mft_type} created. Mean withdrawal rate: {mft.mean_withdrawal_rate}.")
 
@@ -149,7 +134,7 @@ class BankSystemModel(Model):
             depositor_data (list[pd.DataFrame], optional): Data for depositors, when loaded from CSV. Defaults to None.
         """
         self.banks = []
-        for i in range(1,bank_count):
+        for i in range(1, bank_count):
             bank = Bank(i, self)
             bank.depositors = []  # Initialize depositors list
             self.schedule.add(bank)
@@ -179,14 +164,14 @@ class BankSystemModel(Model):
                         self.schedule.add(depositor)
                         logger.info(f"Depositor {depositor.unique_id} created and added to schedule.")
                         
-                        # Assign depositor to appropriate bank by bank_id
-                        bank = bank_map.get(row['bank_id'])
-                        if bank:
-                            depositor.bank = bank
-                            bank.depositors.append(depositor)
-                            logger.info(f"Depositor {depositor.unique_id} created in Bank {depositor.bank.unique_id}")
-                        else:
-                            raise KeyError(f"Bank ID {row['bank_id']} not found for Depositor {depositor.unique_id}")
+                        # # Assign depositor to appropriate bank by bank_id
+                        # bank = bank_map.get(row['bank_id'])
+                        # if bank:
+                        #     depositor.bank = bank
+                        #     bank.depositors.append(depositor)
+                        #     logger.info(f"Depositor {depositor.unique_id} created in Bank {depositor.bank.unique_id}")
+                        # else:
+                        #     raise KeyError(f"Bank ID {row['bank_id']} not found for Depositor {depositor.unique_id}")
                     except Exception as e:
                         logger.warning(f"Depositor {i + self.num_banks} not created. Error: {e}")
         
@@ -210,50 +195,22 @@ class BankSystemModel(Model):
         return None
     
     
-    def step(self):
-        logger.info(f"\nCurrent period (tick): {self.current_period}.\n")
-        self.schedule.step()
-        # self.dc_depositors.collect(self)
-        # self.dc_banks.collect(self)
-        self.current_period += 1
-        logger.info(f"Current period: {self.current_period}")
-
-        # End of run 
-        if self.current_period == self.num_periods:
-            logger.info("End of run")
-            self.export_depositor_data(format="csv", directory=self.config['data_output']['export_data_directory'])
-            self.export_bank_data(format="csv", directory=self.config['data_output']['export_data_directory'])
-
     def get_bank_by_id(self, bank_id):
         for agent in self.schedule.agents:
             if isinstance(agent, Bank) and agent.unique_id == bank_id:
                 return agent
         return None
     
-    # def bank_get_total_deposits(self) -> int:
-    #     total_deposits = 0
-    #     for depositor in self.bank.depositors:
-    #         total_deposits += depositor.current_deposit_amount
-        # return total_deposits
-    
-    # TODO Fix this
-    def depositor_get_total_deposits(self):
-        deps_total = [dep.current_deposit_amount for dep in self.bank.depositors]
-        return deps_total
-    
-    def bank_get_total_deposits(self) -> int:
-        total_deposits = 0
-        for agent in self.schedule.agents:
-            if isinstance(agent, Bank):
-                total_deposits += sum(depositor.current_deposit_amount for depositor in agent.depositors)
-        return total_deposits
 
-    # def depositor_get_total_deposits(self) -> int:
-    #     total_deposits = 0
-    #     for agent in self.schedule.agents:
-    #         if isinstance(agent, Depositor):
-    #             total_deposits += agent.current_deposit_amount
-    #     return total_deposits
+    def depositor_get_total_deposits(self):
+        deps_list = [dep.current_deposit_amount for dep in self.bank.depositors]
+        deps_total = sum(deps_list)
+        return deps_list, deps_total
+    
+    def bank_get_total_reserves(self) -> int:
+        total_reserves = self.bank.reserves
+        return total_reserves
+    
 
 
     def export_depositor_data(self, format:str, directory:str) -> None:
@@ -276,3 +233,18 @@ class BankSystemModel(Model):
         else:
             raise ValueError("Invalid format. Please specify 'csv' or 'json'.")
 
+    
+    def step(self):
+        logger.info(f"\nCurrent period (tick): {self.current_period}.\n")
+        self.schedule.step()
+        
+        self.current_period += 1
+        self.dc_banks.collect(self)
+        self.dc_depositors.collect(self)
+        logger.info(f"Current period: {self.current_period}")
+
+        # End of run 
+        if self.current_period == self.num_periods:
+            logger.info("End of run")
+            self.export_depositor_data(format="csv", directory=self.config['data_output']['export_data_directory'])
+            self.export_bank_data(format="csv", directory=self.config['data_output']['export_data_directory'])
