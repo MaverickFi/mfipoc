@@ -209,8 +209,12 @@ class DepositorCSV(Agent):
         deposit = self.average_deposit_amount
         logger.info(f"Depositor {self.unique_id} deposit amount: {deposit}")
         return deposit
-
-
+    
+    # # TODO - implement this
+    # def mfi_decide_deposit_amount(self) -> float:
+    #     deposit = self.average_deposit_amount * self.mft.mft_deposit_level
+    #     logger.info(f"Depositor {self.unique_id} deposit amount: {deposit}")
+    #     return deposit
 
     def withdraw(self, amount):
         if self.bank and self.balance >= amount:

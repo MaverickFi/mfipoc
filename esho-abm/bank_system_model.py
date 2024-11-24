@@ -49,12 +49,18 @@ class BankSystemModel(Model):
         self.mft_deposit_level = self.config['mft_system']['mft_agg_deposit_level']
         self.mft_interest_rate = self.config['mft_system']['interest_rate']
         self.mft_withdrawal_rate = self.config['mft_system']['withdrawal_rate']
+        
+        # TODO - implement this. Replace mean_withdrawal_rate with mft_compute_mean_withdrawal_rate for each MFT.
         self.mean_withdrawal_rate = self.compute_mean_withdrawal_rate()
+        logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
 
-        # multiple mfts for different types of depositors.
+        # Create MFTs - multiple mfts for different types of depositors.
         self.mfts = []
         self.setup_mfts()
-        logger.info(f"Mean withdrawal rate: {self.mean_withdrawal_rate}.")
+
+
+        for mft in self.mfts:
+            logger.info(f"MFT {mft.plain_mft_type} created. Mean withdrawal rate: {mft.mean_withdrawal_rate}.")
 
         if self.num_banks == 1:
             self.bank = Bank(0, self)
@@ -81,17 +87,11 @@ class BankSystemModel(Model):
                     logger.info(f"Depositor {depositor.unique_id} created in bank {self.bank.unique_id}")
 
             else:
-                raise ValueError("Invalid number of depositors. Please specify 'csv' or an integer.")
-
-
-           
+                raise ValueError("Invalid number of depositors. Please specify 'csv' or an integer.")  
         else:
             self.setup_multiple_banks(bank_count=self.num_banks, depositor_data=depositor_data) # default is 2
         
-        
-
-
-        # TODO Fix this. 
+        # Data collectors
         self.dc_depositors = DataCollector(
             model_reporters={"Run Deposits": self.depositor_get_total_deposits, 
                             }
@@ -122,7 +122,17 @@ class BankSystemModel(Model):
         # aggregate_deposit_level = 10000000  # Total deposits in the system
         # interest_rate = 0.05  # Initial interest rate (5%)
         # withdrawal_rate = 0.02  # Initial average withdrawal rate (2% of total deposits)
+    
+    # # TODO - implement this
+    # def mft_compute_mean_withdrawal_rate(self, withdrawal_rate:float, base_interest_rate:float, bank_interest_rate:float, base_deposit_level:float, mft_deposit_level:float):
+    #     alpha = 0.1 # Sensitivity to interest rate changes
+    #     beta = 0.01  # Sensitivity to deposit level changes
+    #     return withdrawal_rate + alpha * (bank_interest_rate - self.base_interest_rate) + beta * (mft_deposit_level - base_deposit_level)
 
+    #     # # Initialize key variables
+    #     # aggregate_deposit_level = 10000000  # Total deposits in the system
+    #     # interest_rate = 0.05  # Initial interest rate (5%)
+    #     # withdrawal_rate = 0.02  # Initial average withdrawal rate (2% of total deposits)
 
 
     def setup_multiple_banks(self, bank_count: int, depositor_data: Optional[list[pd.DataFrame]]):
