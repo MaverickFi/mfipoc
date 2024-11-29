@@ -137,13 +137,13 @@ class DepositorCSV(Agent):
         logger.info(f"Depositor {self.unique_id} financial literacy: {self.financial_literacy}, advisory use: {self.advisory_use}")
 
 
-    def set_up_bdi(self):
-        if self.model.num_banks == 1:
-            self.bdi = BDI(config=self.model.config, depositor=self)
-        else:
-            self.bdi = BDI_multiple(config=self.model.config, depositor=self)
-        logger.info(f"Depositor {self.unique_id} BDI initialized. Type: {type(self.bdi)}")
-        logger.info(f"Depositor {self.unique_id} BDI beliefs: {self.bdi.beliefs}")
+    # def set_up_bdi(self):
+    #     if self.model.num_banks == 1:
+    #         self.bdi = BDI(config=self.model.config, depositor=self)
+    #     else:
+    #         self.bdi = BDI_multiple(config=self.model.config, depositor=self)
+    #     logger.info(f"Depositor {self.unique_id} BDI initialized. Type: {type(self.bdi)}")
+    #     logger.info(f"Depositor {self.unique_id} BDI beliefs: {self.bdi.beliefs}")
 
     def infer_financial_literacy(self) -> float:
         # Normalize age factor (younger people might score lower in financial literacy)
