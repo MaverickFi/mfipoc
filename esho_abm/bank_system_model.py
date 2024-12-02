@@ -18,7 +18,7 @@ import pandas as pd
 import toml
 from typing import Optional
 
-config = toml.load('config.toml')
+config = toml.load('/root/projects/depositai/esho/esho_abm/config.toml')
 # TODO: add argparse for config file
 # TODO: confirm config import does not break run.py
 
@@ -98,6 +98,7 @@ class BankSystemModel(Model):
         )   
         self.dc_banks = DataCollector(
             model_reporters={"BankTotalReserves": self.bank_get_total_reserves, 
+                            "BankDecayRate": self.calculate_decay_rate,
                             }
         )
     
@@ -221,7 +222,17 @@ class BankSystemModel(Model):
         total_reserves = self.bank.reserves
         return total_reserves
     
+    def calculate_decay_rate(self):
+        # TODO: Implement this
+        # Use the formula: decay_rate = 1 - (1 - withdrawal_rate) ** (1 / periods_per_year)
+        # where withdrawal_rate is the percentage of deposits withdrawn each period
+        # and periods_per_year is the number of periods in a year (e.g., 12 for monthly periods)
 
+        # alt: use the formula: decay_rate = 1 - (1 - withdrawal_rate) ** (1 / periods_per_year)
+        current_deposit_level = self.bank.reserves
+        dr = current_deposit_level / self.bank.initial_equity
+        logger.info(f"Decay rate: {dr} for bank {self.bank.unique_id} at period {self.current_period}. Current deposit level: {current_deposit_level}. Total deposits: {self.bank.deposits}.")
+        return dr
 
     def export_depositor_data(self, format:str, directory:str) -> None:
         if format == "csv":
@@ -247,10 +258,10 @@ class BankSystemModel(Model):
     def step(self):
         logger.info(f"\nCurrent period (tick): {self.current_period}.\n")
         self.schedule.step()
-        
-        self.current_period += 1
+        # self.calculate_decay_rate(self)
         self.dc_banks.collect(self)
         self.dc_depositors.collect(self)
+        self.current_period += 1
         logger.info(f"Current period: {self.current_period}")
 
         # End of run 

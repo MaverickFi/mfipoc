@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 class Bank(Agent):
     def __init__(self, unique_id, model):
         super().__init__(unique_id, model)
+        self.initial_equity = BASE_BANK_EQUITY
         self.equity = BASE_BANK_EQUITY
         self.deposits = 0
         self.depositors = []
