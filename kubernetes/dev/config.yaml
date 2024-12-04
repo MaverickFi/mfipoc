@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: esho-config
+data:
+  config.toml: |
+    # Your config content here
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: esho-abm
+spec:
+  template:
+    spec:
+      containers:
+      - name: esho-abm
+        image: ${REGISTRY}/esho-abm:${TAG}
+        volumeMounts:
+        - name: config-volume
+          mountPath: /config
+      volumes:
+      - name: config-volume
+        configMap:
+          name: esho-config

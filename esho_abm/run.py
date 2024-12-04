@@ -7,7 +7,7 @@ from tqdm import tqdm
 from datetime import datetime
 import pandas as pd
 import sys
-
+import os
 
 
 
@@ -28,6 +28,26 @@ logger = logging.getLogger(__name__)
 
 # Set today's date as string
 date_str = str(datetime.today())
+
+
+def load_config():
+    # Priority order:
+    # 1. Kubernetes ConfigMap mount
+    # 2. Environment variable
+    # 3. Local development path
+    config_paths = [
+        '/config/config.toml',  # K8s ConfigMap mount point
+        os.getenv('ESHO_CONFIG_PATH'),  # Environment variable
+        'config/config.toml',  # Local relative path
+        os.path.join(os.path.dirname(__file__), '../config.toml'),  # Local absolute path
+    ]
+    
+    for path in config_paths:
+        if path and os.path.exists(path):
+            return toml.load(path)
+    
+    raise FileNotFoundError("Could not find config.toml in any of the expected locations")
+
 
 def run_with_progress(num_steps):
     """
@@ -75,8 +95,12 @@ def run_with_progress(num_steps):
 
 if __name__ == "__main__":
     # instantiate with config.toml 
-    config = toml.load("config.toml")
-    logger.info("Starting the BankModel simulation")
+    # config = toml.load("config.toml")
+    # config = toml.load(os.environ.get("ESHO_CONFIG_PATH"))
+
+    config = load_config()
+    logger.info(f"Config loaded: {config}")
+    logger.info("Starting the BankModel ABMsimulation")
 
     date_str = str(datetime.today())
 

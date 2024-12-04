@@ -17,7 +17,11 @@ RUN poetry config virtualenvs.create false
 RUN poetry install --no-interaction --no-ansi
 
 # Copy the entire project into the container
-COPY . /app
+COPY . .
+
+
+# # Command to run the application
+# CMD ["python", "-m", "esho_abm.run"]
 
 # Expose the port FastAPI will run on
 EXPOSE 8000

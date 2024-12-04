@@ -31,6 +31,15 @@ jobs:
       - name: Run tests
         run: poetry run pytest
 
+      - name: Build and push Docker image
+        if: github.ref == 'refs/heads/main'
+        env:
+          REGISTRY: ${{ secrets.REGISTRY_URL }}
+          IMAGE_NAME: esho-abm
+        run: |
+          docker build -t $REGISTRY/$IMAGE_NAME:${{ github.sha }} .
+          docker push $REGISTRY/$IMAGE_NAME:${{ github.sha }}
+
     # deploy:
     #   runs-on: ubuntu-latest
     #   needs: build
