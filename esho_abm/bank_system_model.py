@@ -5,7 +5,6 @@ from mesa.model import Model
 from agents.bank_agent import Bank
 from agents.depositor_agent import Depositor
 from agents.depositor_csv_agent import DepositorCSV, DepositorType
-# from agents.loan_agent import Loan
 from agent_resources.IR import *
 from agent_resources.mft import MFT
 
@@ -18,12 +17,6 @@ import pandas as pd
 # import toml
 from typing import Optional
 
-# import config.toml from run.py
-# from run import config recently commented out
-
-
-# TODO: add argparse for config file
-# TODO: confirm config import does not break run.py
 
 logger = logging.getLogger(__name__)
 
