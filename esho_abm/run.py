@@ -1,7 +1,7 @@
 import logging
 from bank_system_model import BankSystemModel
 # from IR import InterestRateMechanism
-import plotly.express as px
+# import plotly.express as px
 import toml
 from tqdm import tqdm
 from datetime import datetime
@@ -31,20 +31,27 @@ date_str = str(datetime.today())
 
 
 def load_config():
-    # Priority order:
-    # 1. Kubernetes ConfigMap mount
-    # 2. Environment variable
-    # 3. Local development path
+    # Get the absolute path to the project root directory
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    
     config_paths = [
         '/config/config.toml',  # K8s ConfigMap mount point
         os.getenv('ESHO_CONFIG_PATH'),  # Environment variable
-        'config/config.toml',  # Local relative path
-        os.path.join(os.path.dirname(__file__), '../config.toml'),  # Local absolute path
+        os.path.join(project_root, 'config', 'config.toml'),  # Local config directory
+        os.path.join(project_root, 'esho_abm', 'config', 'config.toml'),  # Inside esho_abm
+        'config.toml',  # Current directory
     ]
     
     for path in config_paths:
         if path and os.path.exists(path):
+            logger.info(f"Loading config from: {path}")
             return toml.load(path)
+    
+    # If no config is found, log all attempted paths
+    logger.error("Could not find config.toml in any of these locations:")
+    for path in config_paths:
+        if path:
+            logger.error(f"- {path}")
     
     raise FileNotFoundError("Could not find config.toml in any of the expected locations")
 
@@ -52,20 +59,23 @@ def load_config():
 def run_with_progress(num_steps):
     """
     Runs the model with a progress bar.
-
-    Args:
-        num_steps (int): The number of steps to run the model.
-
-    Returns:
-        model_run: The model object.
     """
-
     # Logging configuration
     if config['logging']['active']:
-        log_filename = f"{config['logging']['directory']}datalog_{date_str[:10]}_{config['model']['number_of_banks']}.log"
-        logging.basicConfig(level=logging.INFO,
-                            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-                            filename=log_filename)
+        # Create logs directory if it doesn't exist
+        log_dir = config['logging']['directory']
+        os.makedirs(log_dir, exist_ok=True)
+        
+        log_filename = os.path.join(
+            log_dir,
+            f"datalog_{date_str[:10]}_{config['model']['number_of_banks']}.log"
+        )
+        
+        logging.basicConfig(
+            level=logging.INFO,
+            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+            filename=log_filename
+        )
         logger = logging.getLogger(__name__)
 
         # Add console handler for INFO level logs
@@ -82,7 +92,6 @@ def run_with_progress(num_steps):
         for _ in range(config['model']['simulation_runtime']):
             model_run.step()
             progress_bar.update(1)
-            # logger.info(f"Completed step {_+1}")
         logger.info("Simulation completed")
 
     logging.info('Model run finished.')
@@ -99,7 +108,10 @@ if __name__ == "__main__":
     # config = toml.load(os.environ.get("ESHO_CONFIG_PATH"))
 
     config = load_config()
+    depositor_data_path = config['data_input']['depositor_data_path']
+
     logger.info(f"Config loaded: {config}")
+    logger.info(f"Depositor data path: {depositor_data_path}")
     logger.info("Starting the BankModel ABMsimulation")
 
     date_str = str(datetime.today())
@@ -136,19 +148,19 @@ if __name__ == "__main__":
         
 
     if config['model']['number_of_banks'] == 1:
-        bank_dfs = read_csv_depositor_data('data/train_sample.csv')
+        bank_dfs = read_csv_depositor_data(depositor_data_path)
         logger.info(f"Depositor data loaded for single bank model: {bank_dfs.head()}")
 
-    elif config['model']['number_of_banks'] > 1:
-        depositor_data_multiple_banks = read_csv_depositor_data_multiple_banks('data/train_sample_multiple_banks.csv')
-        logger.info(f"Depositor data loaded for multiple bank model. Generator object created.")
-        # Iterate over the generator to get each DataFrame
-        bank_dfs = []
-        for bank_df in depositor_data_multiple_banks:
-            print(bank_df.head())
-            # store each bank_df in bank_dfs
-            bank_dfs.append(bank_df)
-        logger.info(f"Bank dataframes loaded: {bank_dfs[0].head()}. Total number of bank dataframes: {len(bank_dfs)}.")
+    # elif config['model']['number_of_banks'] > 1:
+    #     depositor_data_multiple_banks = read_csv_depositor_data_multiple_banks('data/train_sample_multiple_banks.csv')
+    #     logger.info(f"Depositor data loaded for multiple bank model. Generator object created.")
+    #     # Iterate over the generator to get each DataFrame
+    #     bank_dfs = []
+    #     for bank_df in depositor_data_multiple_banks:
+    #         print(bank_df.head())
+    #         # store each bank_df in bank_dfs
+    #         bank_dfs.append(bank_df)
+    #     logger.info(f"Bank dataframes loaded: {bank_dfs[0].head()}. Total number of bank dataframes: {len(bank_dfs)}.")
     
     else:
         raise ValueError("Invalid number of banks specified in config.toml")

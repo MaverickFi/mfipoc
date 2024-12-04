@@ -1,3 +1,6 @@
+[data_input]
+depositor_data_path = "./esho_abm/data/depositor_with_history_bu.csv"
+
 [model]
 name = "Depositor-Loan-Bank Model"
 seed = 47
@@ -66,4 +69,4 @@ directory = "logs/"
 [data_output]
 export_data = true
 export_data_format = "csv"
-export_data_directory = "output/"
+export_data_directory = "./output/"

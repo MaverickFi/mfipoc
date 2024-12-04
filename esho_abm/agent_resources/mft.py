@@ -3,8 +3,10 @@ import toml
 from utils.constants import MFT_DEFINITION
 
 
-config = toml.load('/root/projects/depositai/esho/esho_abm/config.toml')
+# config = toml.load('/root/projects/depositai/esho/esho_abm/config.toml')
 
+# import config.toml from run.py
+# from run import config
 
 logger = logging.getLogger(__name__)
 

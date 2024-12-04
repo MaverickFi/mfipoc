@@ -15,10 +15,13 @@ import logging
 from datetime import datetime
 import utils.modelquery as mq
 import pandas as pd
-import toml
+# import toml
 from typing import Optional
 
-config = toml.load('/root/projects/depositai/esho/esho_abm/config.toml')
+# import config.toml from run.py
+# from run import config recently commented out
+
+
 # TODO: add argparse for config file
 # TODO: confirm config import does not break run.py
 
