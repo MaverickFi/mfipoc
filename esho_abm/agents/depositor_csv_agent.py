@@ -75,7 +75,8 @@ class DepositorCSV(Agent):
         self.loan = self.depositor_raw_data['loan']
         self.default = self.depositor_raw_data['default']
         self.duration = self.depositor_raw_data['duration']
-        self.deposit_history = self.depositor_raw_data['deposit_history']
+        # self.deposit_history = self.depositor_raw_data['deposit_history']
+        self.extract_deposit_history()
 
         # derived attributes
         self.financial_literacy = self.infer_financial_literacy()
@@ -83,7 +84,7 @@ class DepositorCSV(Agent):
         self.bank = None
 
         # self.owns_account = False
-        # self.depositor_exit = False
+        self.depositor_exit = False
         self.current_deposit_amount = 0
 
         self.current_withdraw_amount = 0
@@ -93,7 +94,6 @@ class DepositorCSV(Agent):
         self.assign_depositor_type()
         self.connect_mft_for_depositor_type()
 
-        # self.set_up_bdi()
         # self.risk_aversion = random.choice(list(DepositorRiskAversionType))
         # self.bdi.update_desires(risk_aversion)
         logger.info(f"Depositor {self.unique_id} initialized with age: {self.age}, income: {self.income}, education: {self.education}, gender: {self.gender}, marital: {self.marital}, housing: {self.housing}, loan: {self.loan}, duration: {self.duration}, default: {self.default}, balance: {self.balance}.")
@@ -283,4 +283,11 @@ class DepositorCSV(Agent):
     #         self.bank = None
     #         self.owns_account = False
 
-    
+    def extract_deposit_history(self):
+        # Get all columns from raw data that start with 'p'
+        deposit_cols = [col for col in self.depositor_raw_data.index if str(col).startswith('_p')]
+        # Extract values for these columns
+        self.deposit_history = self.depositor_raw_data[deposit_cols]
+        # Convert to list of floats
+        self.deposit_history = self.deposit_history.astype(float).tolist()
+        logger.info(f"Depositor {self.unique_id} deposit history: {self.deposit_history}")
