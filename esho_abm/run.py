@@ -29,6 +29,35 @@ logger = logging.getLogger(__name__)
 # Set today's date as string
 date_str = str(datetime.today())
 
+# load datasets 
+
+def read_csv_depositor_data(filename:str):
+    """
+    Reads the CSV file at filename and returns a pandas dataframe.
+
+    Returns:
+        df (pandas.DataFrame): A dataframe containing the data from the CSV file.
+    """
+    df = pd.read_csv(filename)
+    return df
+
+def read_csv_depositor_data_multiple_banks(filename:str):
+    """
+    Reads the CSV file at filename and returns a generator object of pandas dataframes.
+    Each dataframe contains data for a unique bank.
+
+    Returns:
+        generator object: A generator object of pandas dataframes.
+    """
+    df = pd.read_csv(filename)
+    # make unique dfs's based on number of unique categorical vals in  'bank_id' column
+    unique_bank_ids = df['bank_id'].unique()
+    for bank_id in unique_bank_ids:
+        df_bank = df[df['bank_id'] == bank_id]
+        yield df_bank
+    logger.info(f"Created {len(unique_bank_ids)} unique dataframes from {filename}")
+    logger.info(f"Unique bank ids: {unique_bank_ids}")
+    logger.info(f"df_bank.head(): {df_bank.head()}")
 
 def load_config():
     # Get the absolute path to the project root directory
@@ -116,35 +145,7 @@ if __name__ == "__main__":
 
     date_str = str(datetime.today())
 
-    # load datasets 
 
-    def read_csv_depositor_data(filename:str):
-        """
-        Reads the CSV file at filename and returns a pandas dataframe.
-
-        Returns:
-            df (pandas.DataFrame): A dataframe containing the data from the CSV file.
-        """
-        df = pd.read_csv(filename)
-        return df
-
-    def read_csv_depositor_data_multiple_banks(filename:str):
-        """
-        Reads the CSV file at filename and returns a generator object of pandas dataframes.
-        Each dataframe contains data for a unique bank.
-
-        Returns:
-            generator object: A generator object of pandas dataframes.
-        """
-        df = pd.read_csv(filename)
-        # make unique dfs's based on number of unique categorical vals in  'bank_id' column
-        unique_bank_ids = df['bank_id'].unique()
-        for bank_id in unique_bank_ids:
-            df_bank = df[df['bank_id'] == bank_id]
-            yield df_bank
-        logger.info(f"Created {len(unique_bank_ids)} unique dataframes from {filename}")
-        logger.info(f"Unique bank ids: {unique_bank_ids}")
-        logger.info(f"df_bank.head(): {df_bank.head()}")
         
 
     if config['model']['number_of_banks'] == 1:

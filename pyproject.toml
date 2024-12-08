@@ -1,9 +1,12 @@
 [tool.poetry]
-name = "esho_abm"
+name = "esho-abm"
 version = "0.1.0"
 description = ""
 authors = ["IAO <aakinonigbinde+srv550943@gmail.com>"]
 readme = "README.md"
+packages = [
+    { include = "esho_abm" }
+]
 
 [tool.poetry.dependencies]
 python = "^3.10"
