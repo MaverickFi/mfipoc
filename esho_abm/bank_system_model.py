@@ -81,6 +81,9 @@ class BankSystemModel(Model):
                     depositor.bank = self.bank
                     self.bank.depositors.append(depositor)
                     logger.info(f"Depositor {depositor.unique_id} created in bank {self.bank.unique_id}")
+                
+                # initialize accounts (savings and money market) for bank
+                self.bank.initialize_accounts()
 
             else:
                 raise ValueError("Invalid number of depositors. Please specify 'csv' or an integer.")  

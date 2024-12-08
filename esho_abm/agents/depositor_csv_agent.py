@@ -75,11 +75,15 @@ class DepositorCSV(Agent):
         self.loan = self.depositor_raw_data['loan']
         self.default = self.depositor_raw_data['default']
         self.duration = self.depositor_raw_data['duration']
+        self.deposit_history = self.depositor_raw_data['deposit_history']
+
+        # derived attributes
         self.financial_literacy = self.infer_financial_literacy()
         self.advisory_use = self.infer_financial_advisory_use()
         self.bank = None
-        self.owns_account = False
-        self.depositor_exit = False
+
+        # self.owns_account = False
+        # self.depositor_exit = False
         self.current_deposit_amount = 0
 
         self.current_withdraw_amount = 0
@@ -137,14 +141,6 @@ class DepositorCSV(Agent):
         logger.info(f"Depositor {self.unique_id} financial literacy: {self.financial_literacy}, advisory use: {self.advisory_use}")
 
 
-    # def set_up_bdi(self):
-    #     if self.model.num_banks == 1:
-    #         self.bdi = BDI(config=self.model.config, depositor=self)
-    #     else:
-    #         self.bdi = BDI_multiple(config=self.model.config, depositor=self)
-    #     logger.info(f"Depositor {self.unique_id} BDI initialized. Type: {type(self.bdi)}")
-    #     logger.info(f"Depositor {self.unique_id} BDI beliefs: {self.bdi.beliefs}")
-
     def infer_financial_literacy(self) -> float:
         # Normalize age factor (younger people might score lower in financial literacy)
         age_factor = (self.age / 100) if self.age <= 100 else 1.0
@@ -197,6 +193,7 @@ class DepositorCSV(Agent):
         
         return round(advisory_use_score, 2)
 
+    # TODO - deprecate this
     def set_up_average_deposit_amount(self) -> float:
         mean = self.income * 0.1
         std_dev = mean * 0.2
@@ -204,107 +201,61 @@ class DepositorCSV(Agent):
         logger.info(f"Depositor {self.unique_id} average deposit amount set to {average_deposit}")
         return average_deposit
 
-
+    # TODO: make new version that takes into account the depositor's MFT and deposit history.
     def mfi_decide_deposit_amount(self) -> float:
-        deposit = self.average_deposit_amount
+        deposit = self.average_deposit_amount * self.mft.mft_deposit_level
         logger.info(f"Depositor {self.unique_id} deposit amount: {deposit}")
         return deposit
     
-    # # TODO - implement this
+    # reference version
     # def mfi_decide_deposit_amount(self) -> float:
     #     deposit = self.average_deposit_amount * self.mft.mft_deposit_level
     #     logger.info(f"Depositor {self.unique_id} deposit amount: {deposit}")
     #     return deposit
 
-    def withdraw(self, amount):
-        if self.bank and self.balance >= amount:
-            self.balance -= amount
-            # self.bank.deposits -= amount
-            self.bank.reserves -= amount
-            if self.balance == 0:
-                self.owns_account = False
-                self.bank = None
 
-    def deposit(self, amount):
+
+    def deposit_to_account(self, account_type, amount):
         self.current_deposit_amount = amount
         if self.bank:
-            self.balance += amount
-            logger.info(f"Depositor {self.unique_id} deposited {amount}. Balance: {self.balance}")
-            # self.bank.deposits += amount
-            self.bank.reserves += amount
+            for account in self.bank.savings_accounts:  
+                if account.get_account_type() == account_type:
+                    account.account_deposit(amount)
+                    logger.info(f"Depositor {self.unique_id} deposited {amount} to {account_type} account.")
+                    return
+            else:
+                logger.info(f"Depositor {self.unique_id} no account found for {account_type}.")
 
 
-    def mfi_decide_withdrawal_amount(self):
-        # The agent's withdrawal decision is influenced by the mean withdrawal rate
-        if self.withdrawal_probability < self.model.mean_withdrawal_rate:
-            # Withdraw some percentage of their deposit
-            logger.info(f"Depositor {self.unique_id} withdrawal probability: {self.withdrawal_probability}, mean withdrawal rate: {self.model.mean_withdrawal_rate}")
-            withdrawal_amount = self.deposit_amount * 0.1  # 10% withdrawal
-            self.deposit_amount -= withdrawal_amount
-            logger.info(f"Depositor {self.unique_id} withdrew {withdrawal_amount}. Deposit amount: {self.deposit_amount}.")
-            return withdrawal_amount
-        else:
-            logger.info(f"Depositor {self.unique_id} no withdrawal.")
-            return 0  # No withdrawal
+    # def mfi_decide_withdrawal_amount(self):
+    #     # The agent's withdrawal decision is influenced by the mean withdrawal rate
+    #     if self.withdrawal_probability < self.model.mean_withdrawal_rate:
+    #         # Withdraw some percentage of their deposit
+    #         logger.info(f"Depositor {self.unique_id} withdrawal probability: {self.withdrawal_probability}, mean withdrawal rate: {self.model.mean_withdrawal_rate}")
+    #         withdrawal_amount = self.deposit_amount * 0.1  # 10% withdrawal
+    #         self.deposit_amount -= withdrawal_amount
+    #         logger.info(f"Depositor {self.unique_id} withdrew {withdrawal_amount}. Deposit amount: {self.deposit_amount}.")
+    #         return withdrawal_amount
+    #     else:
+    #         logger.info(f"Depositor {self.unique_id} no withdrawal.")
+    #         return 0  # No withdrawal
 
     def mfi_decide_period_actions(self):
         deposit_amount = self.mfi_decide_deposit_amount()
-        withdrawal_amount = self.mfi_decide_withdrawal_amount() 
-        if withdrawal_amount > 0:
-            self.withdraw(withdrawal_amount)
-            logger.info(f"Depositor {self.unique_id} withdrew {withdrawal_amount}")
-        
+        logger.info(f"Depositor {self.unique_id} decided to deposit {deposit_amount}.")
         if deposit_amount > 0:
-            self.deposit(deposit_amount)
-            logger.info(f"Depositor {self.unique_id} deposited {deposit_amount}")
+            # self.deposit(deposit_amount)
+            self.deposit_to_account('savings', deposit_amount)
+            
+
+                
+        # inactive for now
+        # withdrawal_amount = self.mfi_decide_withdrawal_amount() 
+        # if withdrawal_amount > 0:
+        #     self.withdraw(withdrawal_amount)
+        #     logger.info(f"Depositor {self.unique_id} withdrew {withdrawal_amount}")
         
-
-    # def decide_period_actions(self):
-    #     # Update beliefs based on current market conditions
-    #     if self.model.num_banks == 1:
-    #         self.update_bdi_beliefs_single_bank()
-    #     else:
-    #         self.update_bdi_beliefs_multiple()
-    #     # self.current_deposit_amount = self.bdi.intentions['deposit_amount'] 
-    #     # self.current_withdraw_amount = self.bdi.intentions['withdraw_amount']
-        
-    #     # Get action from BDI module
-    #     intentions = self.bdi.get_action()
-    #     logger.info(f"Depositor {self.unique_id} intentions: {intentions}")
-
-    #     # Execute actions based on intentions
-    #     if intentions['withdraw_amount'] > 0:
-    #         self.withdraw(intentions['withdraw_amount'])
-    #         logger.info(f"Depositor {self.unique_id} withdrew {intentions['withdraw_amount']}")
-    #     elif intentions['deposit_amount'] > 0:
-    #         self.deposit(intentions['deposit_amount'])
-    #         logger.info(f"Depositor {self.unique_id} deposited {intentions['deposit_amount']}")
-    #     else:
-    #         logger.info(f"Depositor {self.unique_id} has no intentions")
-
-    #     logger.info(f"Depositor {self.unique_id} period actions decided.")
-
-    # def update_bdi_beliefs_single_bank(self):
-    #     new_beliefs = {
-    #         # 'interest_rates': {bank.unique_id: bank.interest_rate for bank in self.model.schedule.agents if isinstance(bank, Bank)},
-    #         # 'market_stability': self.model.get_market_stability() # linked to loan existence.
-    #         'interest_rate': self.model.bank.interest_rate_horizon[self.model.current_period]
-    #     }
-    #     self.bdi.update_beliefs(new_beliefs)
-    #     logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")  
-
-
-
-    # def update_bdi_beliefs_multiple(self):
-    #     new_beliefs = {
-    #         'bank_safety': {bank.unique_id: bank.get_safety_score() for bank in self.model.schedule.agents if isinstance(bank, Bank)},
-    #         'interest_rates': {bank.unique_id: bank.current_interest_rate for bank in self.model.schedule.agents if isinstance(bank, Bank)},
-    #         # 'market_stability': self.model.get_market_stability() # linked to loan existence.
-    #     }
-    #     self.bdi.update_beliefs(new_beliefs)
-    #     logger.info(f"Depositor {self.unique_id} beliefs updated: {self.bdi.beliefs}")
-
-
+   
     
     def step(self):
         if not self.depositor_exit:
